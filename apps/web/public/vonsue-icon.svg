@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">望叙 Vonsue</title>
+  <circle cx="32" cy="23" r="11" fill="#D9A441"/>
+  <g fill="none" stroke="#2C5F5D" stroke-width="3" stroke-linecap="round">
+    <path d="M13 41 Q32 35 51 41"/>
+    <path d="M18 48 Q32 43 46 48"/>
+    <path d="M23 55 Q32 51 41 55"/>
+  </g>
+</svg>

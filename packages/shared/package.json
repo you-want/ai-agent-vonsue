@@ -1,0 +1,24 @@
+{
+  "name": "@vonsue/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "望叙多端共享：类型定义、Provider 抽象、会话模型",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "echo 'shared: no lint configured'"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "typescript": "^5"
+  },
+  "dependencies": {
+    "@you-want/polyllm-anthropic": "0.6.0",
+    "@you-want/polyllm-core": "0.6.0",
+    "@you-want/polyllm-deepseek": "0.6.0",
+    "@you-want/polyllm-gemini": "0.6.0",
+    "@you-want/polyllm-openai": "0.6.0",
+    "@you-want/polyllm-openai-compatible": "0.6.0"
+  }
+}

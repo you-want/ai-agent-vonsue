@@ -1,0 +1,10 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+supportedArchitectures:
+  os:
+    - darwin
+  cpu:
+    - x64
+    - arm64

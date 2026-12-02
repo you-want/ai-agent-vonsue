@@ -1,0 +1,14 @@
+{
+  "name": "vonsue",
+  "version": "0.1.0",
+  "private": true,
+  "description": "望叙 Vonsue · 从零手写一个 AI Agent 的系列课程代码",
+  "scripts": {
+    "dev": "pnpm --filter @vonsue/web dev",
+    "build": "pnpm --filter @vonsue/web build",
+    "start": "pnpm --filter @vonsue/web start",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "packageManager": "pnpm@12.18.0"
+}

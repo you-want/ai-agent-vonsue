@@ -1,0 +1,125 @@
+/** 内联 SVG 图标集合 */
+
+function SvgIcon({
+  size = 16,
+  strokeWidth = 1.6,
+  children,
+  filled = false,
+}: {
+  size?: number;
+  strokeWidth?: number;
+  children: React.ReactNode;
+  filled?: boolean;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill={filled ? "currentColor" : "none"}
+      stroke={filled ? "none" : "currentColor"}
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {children}
+    </svg>
+  );
+}
+
+export function PersonaIcon() {
+  return (
+    <SvgIcon size={13} strokeWidth={1.7}>
+      <circle cx="12" cy="8" r="3.2" />
+      <path d="M5.5 20a6.5 6.5 0 0 1 13 0" />
+    </SvgIcon>
+  );
+}
+
+export function PenIcon() {
+  return (
+    <SvgIcon size={16}>
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </SvgIcon>
+  );
+}
+
+export function ChatIcon() {
+  return (
+    <SvgIcon size={16}>
+      <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-4-.9L3 21l1.9-4.8A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4Z" />
+    </SvgIcon>
+  );
+}
+
+export function FolderIcon() {
+  return (
+    <SvgIcon size={16}>
+      <path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
+    </SvgIcon>
+  );
+}
+
+export function MoreIcon() {
+  return (
+    <SvgIcon size={16} filled>
+      <circle cx="5" cy="12" r="1.6" />
+      <circle cx="12" cy="12" r="1.6" />
+      <circle cx="19" cy="12" r="1.6" />
+    </SvgIcon>
+  );
+}
+
+export function DownloadIcon() {
+  return (
+    <SvgIcon size={15}>
+      <path d="M12 3v12" />
+      <path d="m7 10 5 5 5-5" />
+      <path d="M4 20h16" />
+    </SvgIcon>
+  );
+}
+
+export function PlusIcon() {
+  return (
+    <SvgIcon size={17} strokeWidth={1.8}>
+      <path d="M12 5v14M5 12h14" />
+    </SvgIcon>
+  );
+}
+
+export function ChevronRightIcon() {
+  return (
+    <SvgIcon size={12} strokeWidth={2}>
+      <path d="m9 18 6-6-6-6" />
+    </SvgIcon>
+  );
+}
+
+export function ChevronDownIcon() {
+  return (
+    <SvgIcon size={12} strokeWidth={2}>
+      <path d="m6 9 6 6 6-6" />
+    </SvgIcon>
+  );
+}
+
+export function MicIcon() {
+  return (
+    <SvgIcon size={17}>
+      <rect x="9" y="3" width="6" height="12" rx="3" />
+      <path d="M5 11a7 7 0 0 0 14 0" />
+      <path d="M12 18v3" />
+    </SvgIcon>
+  );
+}
+
+export function SendIcon() {
+  return (
+    <SvgIcon size={15} strokeWidth={2}>
+      <path d="M12 19V5" />
+      <path d="m5 12 7-7 7 7" />
+    </SvgIcon>
+  );
+}

@@ -17,6 +17,8 @@ export type {
 
 export interface GetProviderOptions {
   enableThinking?: boolean;
+  /** 第 2 期：透传给演示模式，让人设切换在没有 API Key 时也能看出效果 */
+  personaId?: string;
 }
 
 /**
@@ -31,7 +33,7 @@ export function getProvider(options: GetProviderOptions = {}): ChatProvider {
   const apiKey = process.env.POLYLLM_API_KEY ?? process.env.LLM_API_KEY;
 
   if (driver === "mock" || !apiKey) {
-    return createMockProvider();
+    return createMockProvider({ personaId: options.personaId });
   }
 
   const name = process.env.LLM_PROVIDER_NAME ?? "PolyLLM";

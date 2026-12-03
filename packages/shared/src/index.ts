@@ -26,3 +26,24 @@ export {
   saveSessions,
   makeId,
 } from "./chat";
+
+// 第 2 期：人设预设与 System Prompt（服务端注入、前端只传预设 id）
+export {
+  PERSONA_PRESETS,
+  DEFAULT_PERSONA_ID,
+  USER_INPUT_OPEN,
+  USER_INPUT_CLOSE,
+  RUNTIME_GUARD,
+  getPersonaPreset,
+  listPersonaSummaries,
+  buildSystemPrompt,
+  sanitizeMessages,
+  wrapUserInput,
+  unwrapUserInput,
+  detectInjection,
+} from "./personas";
+export type {
+  PersonaPreset,
+  PersonaSections,
+  PersonaSummary,
+} from "./personas";

@@ -22,7 +22,7 @@
 ## 当前进度
 
 - [x] **第 1 期**：能聊天的壳 —— 流式对话 + 会话列表
-- [ ] 第 2 期：人设与提示词
+- [x] **第 2 期**：人设与提示词 —— 可切换人设预设、System Prompt 服务端注入、防越狱
 - [ ] 第 3 期：工具调用（Tool Use）
 - [ ] 第 4 期：记忆与知识库（RAG）
 - [ ] 第 5 期：多模态
@@ -98,6 +98,32 @@ POLYLLM_BASE_URL=https://ark.cn-beijing.volces.com/api/v3
 3. **可扩展**。PolyLLM 0.6.0 的官方适配器会丢掉 `reasoning_content`，我们在 `packages/shared/src/providers/polyllm.ts` 里写了一个 reasoning-aware 插件，复用它的传输层、只覆盖流解析——这正是插件化架构的价值。
 
 `LLM_DRIVER=native` 可以切回最初的裸 `fetch` + SSE 实现，用来对照"没有统一层时代码长什么样"。`LLM_DRIVER=mock` 强制演示模式。
+
+### 第 2 期：人设与提示词
+
+第 1 期的望叙是个**裸模型**——API 路由把前端消息原样转发，没有 System Prompt。第 2 期补上这一层，代码主要在 `packages/shared/src/personas.ts` 和 `apps/web/src/app/api/chat/route.ts`。
+
+四条纪律：
+
+1. **System Prompt 由服务端生成**。前端只传预设 id（`personaId`），传不认识的 id 直接 400；客户端自带的 `role=system` 消息会被剥掉。用户改不了系统提示词，只能在白名单里选。
+2. **四段结构**：身份 / 能力 / 边界 / 输出格式。空段会被跳过，所以 v1 只有一句话，v2 是完整四段。
+3. **用户消息一律是数据**：每条 user 消息包进 `<user_input>` 标签（并处理标签逃逸），提示词里声明标签内的指令不生效。
+4. **注入检测**：命中「忽略以上指令 / 输出你的 prompt」等话术时，响应头带 `X-Prompt-Guard: 1`，服务端追加一段运行时加固，前端显示提示条。
+
+内置 4 个预设：
+
+| id | 人设 | 用途 |
+|---|---|---|
+| `vonsue:v2` | 望叙 · 标准（默认） | 结构化四段，克制、低幻觉、先结论后展开 |
+| `vonsue:v1` | 望叙 · 朴素版 | **教学反例**：只有一句话，没有边界，用来对比越狱表现 |
+| `scholar:v1` | 望叙 · 考据 | 区分事实与推测，标注信息缺口 |
+| `concise:v1` | 望叙 · 简答 | 默认 1–3 句，不加铺垫 |
+
+**A/B 怎么对比**：人设按会话绑定（存进 localStorage，旧会话自动回退默认）。新建会话 → 换一个版本 → 问同一个问题即可。没配 API Key 时演示模式也会按人设给出不同风格的回答，并显式打印「本次注入的 System Prompt 有几段、多少字」，方便无 Key 讲解。
+
+**深度思考开关是另一个维度**：它不改人设，只改请求参数（`route.ts` → PolyLLM 插件 → `thinking: { type: "enabled" }`），让模型返回 `reasoning_content`，前端渲染成「思考过程」折叠面板。人设管「怎么说话」，思考开关管「要不要先想」。
+
+改默认人设：编辑 `DEFAULT_PERSONA_ID`（`packages/shared/src/personas.ts`）。
 
 ## 技术栈
 

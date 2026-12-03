@@ -12,11 +12,14 @@ export interface ChatSession {
   messages: ChatMessageView[];
   createdAt: number;
   updatedAt: number;
+  /** 第 2 期：人设预设 id，按会话绑定，方便同一问题用不同人设做 A/B 对比。
+   *  可选字段 —— 第 1 期存进 localStorage 的旧会话没有它，读取时回退默认人设。 */
+  personaId?: string;
 }
 
 const STORAGE_KEY = "vonsue-sessions";
 
-export function createSession(): ChatSession {
+export function createSession(personaId?: string): ChatSession {
   const now = Date.now();
   return {
     id: crypto.randomUUID(),
@@ -24,6 +27,7 @@ export function createSession(): ChatSession {
     messages: [],
     createdAt: now,
     updatedAt: now,
+    ...(personaId ? { personaId } : {}),
   };
 }
 

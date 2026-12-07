@@ -47,3 +47,24 @@ export type {
   PersonaSections,
   PersonaSummary,
 } from "./personas";
+
+// 第 3 期：工具调用与 Agent 循环
+export { runAgent } from "./agent";
+export type { RunAgentOptions } from "./agent";
+export {
+  listTools,
+  listToolSummaries,
+  getTool,
+  validateArguments,
+  parseToolArguments,
+  executeTool,
+  MAX_AGENT_ROUNDS,
+  DEFAULT_TOOLS_ENABLED,
+} from "./tools";
+export type {
+  ToolDefinition,
+  ToolCall,
+  ToolResult,
+  ToolCallView,
+  JsonSchema,
+} from "./tools";

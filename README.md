@@ -23,7 +23,7 @@
 
 - [x] **第 1 期**：能聊天的壳 —— 流式对话 + 会话列表
 - [x] **第 2 期**：人设与提示词 —— 可切换人设预设、System Prompt 服务端注入、防越狱
-- [ ] 第 3 期：工具调用（Tool Use）
+- [x] **第 3 期**：工具调用（Tool Use）—— Function Calling + Agent 循环，望叙第一次自主调工具
 - [ ] 第 4 期：记忆与知识库（RAG）
 - [ ] 第 5 期：多模态
 - [ ] 第 6 期：PWA，装到手机上
@@ -125,12 +125,37 @@ POLYLLM_BASE_URL=https://ark.cn-beijing.volces.com/api/v3
 
 改默认人设：编辑 `DEFAULT_PERSONA_ID`（`packages/shared/src/personas.ts`）。
 
+### 第 3 期：工具调用与 Agent 循环
+
+第 2 期的望叙还是有性格的**裸模型**——它只能生成文本，遇到算术就心算、遇到 fact 就凭记忆。第 3 期让它自己判断「这个问题我得查一下」，代码在 `packages/shared/src/tools.ts` 和 `packages/shared/src/agent.ts`。
+
+**三个工具**（演示版，无 Key 也能跑）：
+
+| 工具名 | 干什么 |
+|---|---|
+| `calculator` | 算数学表达式，白名单字符后求值，避免模型心算出错 |
+| `get_weather` | 查城市天气（内置演示数据，可换真实 API） |
+| `search_knowledge` | 本地知识库检索（可换联网搜索） |
+
+**Agent 循环** `runAgent()` 的实现就是一张图：
+
+```
+用户问题 → 模型 → 有 tool_call？ → 服务端执行工具 → 结果以 tool 消息回填 → 再问模型 → … → 无调用 → 输出答案
+                    └→ 没有调用 → 直接输出答案
+```
+
+四道保险：① 工具注册表只在服务端，前端只能传 `enableTools` 开关、不能传工具定义或指定执行哪个工具；② 客户端伪造的 `role=tool` 消息会被 `sanitizeMessages` 剥掉；③ 参数按 JSON Schema 校验，工具名走白名单；④ 最多 5 轮，防无限调用烧钱。
+
+**怎么体验**：不配 Key 直接打开页面，点推荐问题「计算 (128+37)*2」，会看到金色工具卡片依次经历「执行中 → 已完成 → 330」，最终回答引用工具结果。底部「工具开 / 关」开关可以对比：关掉后同样的问题就只能靠模型自己答。想换成真实模型，配好 `POLYLLM_API_KEY` 即可，工具定义会自动随请求发出。
+
+手写了 Function Calling 之后，再看 Vercel AI SDK 的 `streamText({ tools })` 就清楚它替你做了什么——见 `docs/AI-SDK-对比.md`。
+
 ## 技术栈
 
 | 层 | 选型 |
 |---|---|
 | 界面 + BFF | Next.js 16 · TypeScript · Tailwind CSS |
-| 流式 | 手写 SSE 解析（第 3 期后引入 AI SDK） |
+| 流式 | 手写 SSE 解析 + 手写 Function Calling（第 3 期） |
 | 模型 | PolyLLM 统一接入层 · Provider 抽象 · 可切回原生 SSE |
 | 数据 | 第一期用 localStorage，第 4 期换 Postgres |
 | 多端 | pnpm workspace：apps/web + packages/shared |

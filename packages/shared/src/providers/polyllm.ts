@@ -22,6 +22,7 @@ import {
 import { deepSeekPlugin } from "@you-want/polyllm-deepseek";
 import { anthropicPlugin } from "@you-want/polyllm-anthropic";
 import { geminiPlugin } from "@you-want/polyllm-gemini";
+import { parseToolArguments, type ToolCall } from "../tools";
 import type {
   ChatMessage,
   ChatProvider,
@@ -139,15 +140,44 @@ export function createPolyLLMProvider(
       options: StreamOptions = {}
     ): AsyncGenerator<StreamEvent> {
       let usage: Usage | undefined;
+      const pending = new Map<number, { id: string; name: string; args: string }>();
+      const callOrder: number[] = [];
 
       try {
         const chunks = llm.chatStream(
           config.model,
           {
+            // 第 3 期：透传 tool 消息与工具意图，并把 tools 定义交给统一层
             messages: messages.map((message) => ({
               role: message.role,
               content: message.content,
+              ...(message.toolCallId ? { toolCallId: message.toolCallId } : {}),
+              ...(message.name ? { name: message.name } : {}),
+              ...(message.toolCalls?.length
+                ? {
+                    toolCalls: message.toolCalls.map((call) => ({
+                      id: call.id,
+                      type: "function" as const,
+                      function: {
+                        name: call.name,
+                        arguments: call.rawArguments ?? JSON.stringify(call.arguments),
+                      },
+                    })),
+                  }
+                : {}),
             })),
+            ...(options.tools?.length
+              ? {
+                  tools: options.tools.map((tool) => ({
+                    type: "function" as const,
+                    function: {
+                      name: tool.name,
+                      description: tool.description,
+                      parameters: tool.parameters as unknown as Record<string, unknown>,
+                    },
+                  })),
+                }
+              : {}),
           },
           { signal: options.signal }
         );
@@ -160,6 +190,23 @@ export function createPolyLLMProvider(
 
           if (chunk.delta.content) {
             yield { type: "delta", text: chunk.delta.content };
+          }
+
+          // 第 3 期：流式 tool_calls 按 index 归并，结束后一次性发 tool_call
+          for (const piece of chunk.delta.toolCalls ?? []) {
+            const index = Number(piece.index ?? 0);
+            if (!pending.has(index)) {
+              pending.set(index, { id: "", name: "", args: "" });
+              callOrder.push(index);
+            }
+            const slot = pending.get(index)!;
+            if (piece.id) slot.id = piece.id;
+            if (piece.function?.name) slot.name += piece.function.name;
+            if (piece.function?.arguments) slot.args += piece.function.arguments;
+          }
+
+          if (chunk.finishReason === "tool_calls") {
+            yield* flushPolyCalls(pending, callOrder);
           }
 
           if (chunk.usage) {
@@ -177,7 +224,27 @@ export function createPolyLLMProvider(
         throw error;
       }
 
+      yield* flushPolyCalls(pending, callOrder);
       yield { type: "done", usage };
     },
   };
+}
+
+function* flushPolyCalls(
+  pending: Map<number, { id: string; name: string; args: string }>,
+  order: number[]
+): Generator<StreamEvent> {
+  for (const index of order) {
+    const slot = pending.get(index);
+    if (!slot || !slot.name) continue;
+    const call: ToolCall = {
+      id: slot.id || `call_${index}_${Date.now()}`,
+      name: slot.name,
+      arguments: parseToolArguments(slot.args),
+      rawArguments: slot.args,
+    };
+    yield { type: "tool_call", call };
+    pending.delete(index);
+  }
+  order.length = 0;
 }

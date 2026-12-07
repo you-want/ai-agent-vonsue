@@ -8,6 +8,7 @@ import {
   makeId,
   saveSessions,
   DEFAULT_PERSONA_ID,
+  DEFAULT_TOOLS_ENABLED,
   type ChatMessageView,
   type ChatSession,
   type StreamEvent,
@@ -25,6 +26,7 @@ export default function ChatUI() {
   const [input, setInput] = useState("");
   const [thinking, setThinking] = useState(false);
   const [enableThinking, setEnableThinking] = useState(false);
+  const [enableTools, setEnableTools] = useState(DEFAULT_TOOLS_ENABLED);
   const [mode, setMode] = useState<ChatMode>("对话");
   const [personaOpen, setPersonaOpen] = useState(false);
   const [guardNotice, setGuardNotice] = useState(false);
@@ -136,6 +138,7 @@ export default function ChatUI() {
           messages: payload,
           enableThinking,
           personaId: currentPersonaId,
+          enableTools,
         }),
         signal: controller.signal,
       });
@@ -197,6 +200,47 @@ export default function ChatUI() {
                   ? {
                       ...message,
                       reasoning: (message.reasoning ?? "") + event.text,
+                    }
+                  : message
+              )
+            );
+          } else if (event.type === "tool_call") {
+            // 模型说"我要调工具" → 先在气泡里显示调用中
+            updateActiveMessages((messages) =>
+              messages.map((message) =>
+                message.id === assistantMessage.id
+                  ? {
+                      ...message,
+                      toolCalls: [
+                        ...(message.toolCalls ?? []),
+                        {
+                          id: event.call.id,
+                          name: event.call.name,
+                          args: event.call.arguments,
+                          status: "calling" as const,
+                        },
+                      ],
+                    }
+                  : message
+              )
+            );
+          } else if (event.type === "tool_result") {
+            // 服务端执行完并回填 → 更新对应卡片
+            updateActiveMessages((messages) =>
+              messages.map((message) =>
+                message.id === assistantMessage.id
+                  ? {
+                      ...message,
+                      toolCalls: (message.toolCalls ?? []).map((call) =>
+                        call.id === event.result.callId
+                          ? {
+                              ...call,
+                              result: event.result.content,
+                              ok: event.result.ok,
+                              status: event.result.ok ? ("done" as const) : ("error" as const),
+                            }
+                          : call
+                      ),
                     }
                   : message
               )
@@ -309,6 +353,8 @@ export default function ChatUI() {
               onToggleThinking={() =>
                 setEnableThinking((value) => !value)
               }
+              enableTools={enableTools}
+              onToggleTools={() => setEnableTools((value) => !value)}
             />
 
             <p className="mt-2 text-center text-[10px] text-[#bbb]">

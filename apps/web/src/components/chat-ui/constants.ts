@@ -8,9 +8,9 @@ export const PERSONAS: PersonaSummary[] = listPersonaSummaries();
 
 export const RECOMMENDATIONS: Record<"对话" | "工作", string[]> = {
   对话: [
-    "你是谁？",
-    "用一句话解释什么是 AI Agent",
-    "用一句话介绍望叙 Vonsue",
+    "计算 (128+37)*2",
+    "北京今天天气怎么样？",
+    "什么是 AI Agent？查一下资料",
     "AI Agent 和聊天机器人有什么区别？",
   ],
   工作: [

@@ -17,6 +17,8 @@ export function ChatInput({
   onStop,
   enableThinking,
   onToggleThinking,
+  enableTools,
+  onToggleTools,
 }: {
   input: string;
   onInputChange: (value: string) => void;
@@ -25,6 +27,8 @@ export function ChatInput({
   onStop: () => void;
   enableThinking: boolean;
   onToggleThinking: () => void;
+  enableTools: boolean;
+  onToggleTools: () => void;
 }) {
   return (
     <div className="mx-auto max-w-[860px] rounded-[20px] border border-[#e8e8e8] bg-white px-4 pb-3 pt-3 shadow-[0_2px_14px_rgba(0,0,0,0.04)] focus-within:border-[#d0d0d0]">
@@ -61,6 +65,20 @@ export function ChatInput({
         <ToolButton label="更多技能" trailing />
 
         <div className="ml-auto flex items-center gap-2">
+          <button
+            onClick={onToggleTools}
+            title="第 3 期：开关工具调用（关闭后望叙只能凭已有知识回答）"
+            className={`flex items-center gap-1 rounded-md px-2 py-1 hover:bg-[#f5f5f5] ${
+              enableTools ? "text-[#8A6A22]" : "text-[#999]"
+            }`}
+          >
+            <span
+              className={`inline-block h-2 w-2 rounded-full ${
+                enableTools ? "bg-[#D9A441]" : "bg-[#ccc]"
+              }`}
+            />
+            工具{enableTools ? "开" : "关"}
+          </button>
           <button
             onClick={onToggleThinking}
             title="切换快速 / 深度思考模式"

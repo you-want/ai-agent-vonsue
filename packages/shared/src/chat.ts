@@ -4,6 +4,8 @@ export interface ChatMessageView {
   content: string;
   reasoning?: string;
   createdAt: number;
+  /** 第 3 期：本条消息里发生的工具调用。旧 localStorage 数据没有该字段 */
+  toolCalls?: import("./tools").ToolCallView[];
 }
 
 export interface ChatSession {

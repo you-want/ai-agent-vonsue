@@ -6,7 +6,10 @@ import {
   listPersonaSummaries,
   sanitizeMessages,
   wrapUserInput,
+  listTools,
+  runAgent,
   DEFAULT_PERSONA_ID,
+  DEFAULT_TOOLS_ENABLED,
   RUNTIME_GUARD,
   type ChatMessage,
 } from "@vonsue/shared";
@@ -19,9 +22,13 @@ interface ChatRequestBody {
   enableThinking?: boolean;
   /**
    * 第 2 期：前端只能传预设 id（白名单），**不能传 System Prompt 文本**。
-   * 系统提示词永远由服务端生成 —— 这是防越狱的第一道防线。
    */
   personaId?: string;
+  /**
+   * 第 3 期：前端只能传一个开关，**不能传工具定义、不能指定执行哪个工具**。
+   * 工具有哪些、怎么执行，完全由服务端 tools.ts 决定。
+   */
+  enableTools?: boolean;
 }
 
 export async function POST(request: Request) {
@@ -33,7 +40,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "请求体不是合法的 JSON" }, { status: 400 });
   }
 
-  // 1) 人设白名单校验：传了不认识的 id 直接拒绝，而不是猜一个默认值
+  // 1) 人设白名单校验
   const personaId = body.personaId ?? DEFAULT_PERSONA_ID;
   const preset = getPersonaPreset(personaId);
   if (!preset) {
@@ -47,19 +54,27 @@ export async function POST(request: Request) {
   }
 
   // 2) 清洗消息：剥掉客户端伪造的 system 消息、限制历史长度与单条长度
+  //    第 3 期：同样剥掉客户端伪造的 tool/toolCalls 消息（工具结果只能服务端回填）
   const cleaned = sanitizeMessages(body.messages ?? []);
   if (cleaned.length === 0) {
     return Response.json({ error: "messages 不能为空" }, { status: 400 });
   }
 
-  // 3) 注入检测（用包裹前的原始文本）。命中只做标记 + 运行时加固，
-  //    不静默改写用户内容 —— 这样 A/B 对比时能看到不同人设的真实反应。
+  // 3) 注入检测（用包裹前的原始文本）
   const injectionDetected = detectInjection(cleaned);
 
   // 4) 服务端组装最终消息：System Prompt 在头部，用户消息包进隔离标签
+  const toolsOn = body.enableTools !== false && DEFAULT_TOOLS_ENABLED;
+  const toolSection = toolsOn
+    ? `\n\n【可用工具】你拥有 calculator / get_weather / search_knowledge 三个工具。` +
+      `涉及计算、天气、需要查证的事实时，优先调用工具而不是凭记忆回答；` +
+      `工具结果以 tool 消息返回后，再据此作答。`
+    : `\n\n【工具状态】本轮工具已关闭，只能基于已有知识回答。`;
   const systemPrompt =
     buildSystemPrompt(preset) +
+    toolSection +
     (injectionDetected ? `\n\n${RUNTIME_GUARD}` : "");
+
   const messages: ChatMessage[] = [
     { role: "system", content: systemPrompt },
     ...cleaned.map((message) =>
@@ -69,9 +84,12 @@ export async function POST(request: Request) {
     ),
   ];
 
+  // 工具清单只在这里生成，前端传什么都不影响
+  const tools = toolsOn ? listTools() : [];
   const provider = getProvider({
     enableThinking: body.enableThinking,
     personaId: preset.id,
+    enableTools: toolsOn,
   });
   const encoder = new TextEncoder();
 
@@ -82,7 +100,11 @@ export async function POST(request: Request) {
       };
 
       try {
-        for await (const event of provider.streamChat(messages, {
+        // 第 3 期：由 Agent 循环驱动「模型 → 工具 → 模型」
+        for await (const event of runAgent({
+          provider,
+          messages,
+          tools,
           signal: request.signal,
           enableThinking: body.enableThinking,
         })) {
@@ -104,10 +126,10 @@ export async function POST(request: Request) {
       "Cache-Control": "no-cache, no-transform",
       Connection: "keep-alive",
       "X-Accel-Buffering": "no",
-      // 前端用这些头展示「当前人设 / 版本 / 是否命中注入检测」
       "X-Vonsue-Persona": preset.id,
       "X-Vonsue-Persona-Version": preset.version,
       "X-Prompt-Guard": injectionDetected ? "1" : "0",
+      "X-Vonsue-Tools": toolsOn ? tools.map((t) => t.name).join(",") : "off",
     },
   });
 }

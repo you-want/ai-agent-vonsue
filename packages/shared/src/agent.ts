@@ -1,0 +1,134 @@
+/**
+ * 第 3 期 · Agent 循环
+ *
+ * Function Calling 只让模型"说出"要调什么工具，真正让望叙配叫 Agent 的是这个循环：
+ *
+ *   ┌──────── 用户问题 ────────┐
+ *   │                          ▼
+ *   │   ┌──────────────── 模型 ────────────────┐
+ *   │   │  输出文本 or 输出 tool_call          │
+ *   │   └───────┬──────────────────┬───────────┘
+ *   │           │ 有调用            │ 无调用 → 结束
+ *   │           ▼                  │
+ *   │   ┌──────────────┐           │
+ *   │   │ 服务端执行工具 │           │
+ *   │   └──────┬───────┘           │
+ *   │          │ 结果作为 tool 消息  │
+ *   └──────────┴───────────────────┘
+ *
+ * 关键纪律：
+ *  - 工具**只在服务端执行**，模型返回的是意图不是代码
+ *  - 每轮都把 tool 消息回填进 messages，模型才知道结果对应哪次调用
+ *  - 必须有轮数上限，否则模型反复调工具会无限循环烧钱
+ */
+import type {
+  ChatMessage,
+  ChatProvider,
+  StreamEvent,
+  StreamOptions,
+} from "./providers/types";
+import {
+  executeTool,
+  MAX_AGENT_ROUNDS,
+  type ToolCall,
+  type ToolDefinition,
+} from "./tools";
+
+export interface RunAgentOptions extends StreamOptions {
+  provider: ChatProvider;
+  messages: ChatMessage[];
+  tools?: ToolDefinition[];
+  /** 最多几轮模型调用，默认 5 */
+  maxRounds?: number;
+}
+
+/**
+ * 跑一次 Agent 循环，把全过程以 StreamEvent 流式吐出。
+ * 调用方（API route）只需要转发事件，不需要知道循环细节。
+ */
+export async function* runAgent(
+  options: RunAgentOptions
+): AsyncGenerator<StreamEvent> {
+  const {
+    provider,
+    messages,
+    tools = [],
+    maxRounds = MAX_AGENT_ROUNDS,
+    signal,
+    enableThinking,
+  } = options;
+
+  // working 是本轮的会话副本：不修改调用方传进来的数组
+  const working: ChatMessage[] = [...messages];
+
+  for (let round = 1; round <= maxRounds; round++) {
+    if (signal?.aborted) return;
+
+    let text = "";
+    const calls: ToolCall[] = [];
+
+    // ---- 1) 模型这一轮说了什么 ----
+    for await (const event of provider.streamChat(working, {
+      signal,
+      enableThinking,
+      tools: round === 1 ? tools : tools, // 回填后仍带工具，允许连续调用
+    })) {
+      switch (event.type) {
+        case "delta":
+          text += event.text;
+          yield event;
+          break;
+        case "reasoning":
+        case "tool_call":
+          if (event.type === "tool_call") calls.push(event.call);
+          yield event;
+          break;
+        case "error":
+          yield event;
+          return;
+        case "done":
+          // 最后一轮才把 done 交给前端；中间轮次只是"模型这一轮说完了"
+          break;
+      }
+    }
+
+    // ---- 2) 没有工具调用 = 任务完成 ----
+    if (calls.length === 0) {
+      yield { type: "done" };
+      return;
+    }
+
+    // ---- 3) 达到上限：把已执行的调用截断，避免无限循环 ----
+    if (round === maxRounds) {
+      yield {
+        type: "error",
+        message: `已连续调用 ${maxRounds} 轮工具仍未完成任务，为防止无限循环已停止。`,
+      };
+      yield { type: "done" };
+      return;
+    }
+
+    // ---- 4) 把模型的本轮输出（含工具意图）记进会话 ----
+    working.push({
+      role: "assistant",
+      content: text,
+      ...(calls.length ? { toolCalls: calls } : {}),
+    });
+
+    // ---- 5) 逐个执行工具，结果以 tool 消息回填 ----
+    for (const call of calls) {
+      if (signal?.aborted) return;
+      await new Promise((resolve) => setTimeout(resolve, 120)); // 让前端看得到调用过程
+      const result = await executeTool(call);
+      yield { type: "tool_result", result };
+      working.push({
+        role: "tool",
+        content: result.content,
+        toolCallId: result.callId,
+        name: result.name,
+      });
+    }
+
+    // ---- 6) 回到步骤 1，让模型看着结果继续推理 ----
+  }
+}

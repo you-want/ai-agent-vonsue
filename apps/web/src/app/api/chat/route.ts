@@ -11,8 +11,18 @@ import {
   DEFAULT_PERSONA_ID,
   DEFAULT_TOOLS_ENABLED,
   RUNTIME_GUARD,
+  // 第 4 期：纯算法从共享层来
+  searchChunks,
+  toCitationViews,
+  buildReferenceSystemSection,
+  buildMemorySystemSection,
+  shouldCompact,
+  splitForCompaction,
+  summarizeConversation,
+  extractProfile,
   type ChatMessage,
 } from "@vonsue/shared";
+import { getMemoryStore as loadStore, getEmbedder as loadEmbedder, persistMemory } from "../../../lib/server-memory";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,20 +30,18 @@ export const dynamic = "force-dynamic";
 interface ChatRequestBody {
   messages?: ChatMessage[];
   enableThinking?: boolean;
-  /**
-   * 第 2 期：前端只能传预设 id（白名单），**不能传 System Prompt 文本**。
-   */
+  /** 第 2 期：前端只能传预设 id（白名单），不能传 System Prompt 文本 */
   personaId?: string;
-  /**
-   * 第 3 期：前端只能传一个开关，**不能传工具定义、不能指定执行哪个工具**。
-   * 工具有哪些、怎么执行，完全由服务端 tools.ts 决定。
-   */
+  /** 第 3 期：前端只能传一个开关，工具定义与执行全在服务端 */
   enableTools?: boolean;
+  /** 第 4 期：会话与用户标识（隔离键）+ 记忆开关 */
+  sessionId?: string;
+  userId?: string;
+  enableMemory?: boolean;
 }
 
 export async function POST(request: Request) {
   let body: ChatRequestBody;
-
   try {
     body = (await request.json()) as ChatRequestBody;
   } catch {
@@ -53,44 +61,116 @@ export async function POST(request: Request) {
     );
   }
 
-  // 2) 清洗消息：剥掉客户端伪造的 system 消息、限制历史长度与单条长度
-  //    第 3 期：同样剥掉客户端伪造的 tool/toolCalls 消息（工具结果只能服务端回填）
+  // 2) 清洗消息：剥掉客户端伪造的 system / tool 消息
   const cleaned = sanitizeMessages(body.messages ?? []);
   if (cleaned.length === 0) {
     return Response.json({ error: "messages 不能为空" }, { status: 400 });
   }
 
-  // 3) 注入检测（用包裹前的原始文本）
+  // 3) 注入检测
   const injectionDetected = detectInjection(cleaned);
 
-  // 4) 服务端组装最终消息：System Prompt 在头部，用户消息包进隔离标签
+  // 4) 服务端组装 System Prompt
   const toolsOn = body.enableTools !== false && DEFAULT_TOOLS_ENABLED;
   const toolSection = toolsOn
     ? `\n\n【可用工具】你拥有 calculator / get_weather / search_knowledge 三个工具。` +
       `涉及计算、天气、需要查证的事实时，优先调用工具而不是凭记忆回答；` +
       `工具结果以 tool 消息返回后，再据此作答。`
     : `\n\n【工具状态】本轮工具已关闭，只能基于已有知识回答。`;
+
+  // ── 第 4 期：记忆与 RAG ────────────────────────────────────────────
+  const memoryOn = body.enableMemory !== false;
+  const sessionId = typeof body.sessionId === "string" ? body.sessionId : "";
+  const userId = typeof body.userId === "string" ? body.userId : "";
+  const provider = getProvider({
+    enableThinking: body.enableThinking,
+    personaId: preset.id,
+    enableTools: toolsOn,
+  });
+
+  let memorySection = "";
+  let referenceSection = "";
+  let citations: ReturnType<typeof toCitationViews> = [];
+  let summaryUsed = false;
+  let profileUsed = false;
+  let workingMessages: ChatMessage[] = [...cleaned];
+
+  if (memoryOn && (sessionId || userId)) {
+    try {
+      const store = await loadStore();
+      const summary = sessionId ? store.getSummary(sessionId) : undefined;
+      const profile = userId ? store.getProfile(userId) : undefined;
+
+      // 4a) 短期记忆：历史过长就压缩，之后只带摘要 + 最近几轮
+      if (shouldCompact(workingMessages)) {
+        const { toSummarize, recent } = splitForCompaction(workingMessages);
+        if (toSummarize.length > 0) {
+          const text = await summarizeConversation(provider, toSummarize);
+          const fresh = {
+            sessionId: sessionId || "anonymous",
+            text,
+            coveredCount: toSummarize.length,
+            lastMessageId: toSummarize[toSummarize.length - 1]?.content.slice(0, 64),
+            updatedAt: Date.now(),
+          };
+          store.setSummary(fresh);
+          workingMessages = [...recent];
+          // 本轮立刻用新摘要，不用等下一次请求
+          memorySection = buildMemorySystemSection(fresh, profile?.facts);
+          summaryUsed = true;
+        }
+      } else if (summary || profile) {
+        memorySection = buildMemorySystemSection(summary, profile?.facts);
+        summaryUsed = Boolean(summary && summary.text.trim());
+      }
+      profileUsed = Boolean(profile && Object.keys(profile.facts).length > 0);
+      // 摘要刚生成时要立刻写盘，不能只靠 4c 的异步写（那一步用户没填画像也会触发）
+      void persistMemory(store);
+
+      // 4b) RAG：用最新用户问题检索知识库
+      const lastUser = [...workingMessages].reverse().find((m) => m.role === "user");
+      if (lastUser && store.getChunks().length > 0) {
+        const hits = await searchChunks(lastUser.content, store.getChunks(), loadEmbedder(), {
+          topK: 3,
+        });
+        citations = toCitationViews(hits);
+        referenceSection = buildReferenceSystemSection(hits);
+      }
+
+      // 4c) 长期记忆：从最新用户消息抽取结构化事实。
+      // 注意成本：真实 provider 下这多一次模型调用（教学版为了展示完整链路没做优化）。
+      // 生产环境建议先用规则/小模型粗筛，只在疑似含画像信息时才调用。
+      // 写盘是异步的，不阻塞 SSE 首字。
+      if (userId && lastUser) {
+        const facts = await extractProfile(provider, lastUser.content);
+        if (Object.keys(facts).length > 0) {
+          store.updateProfile(userId, facts);
+        }
+        void persistMemory(store);
+      }
+    } catch (error) {
+      // 记忆库失败不能拖垮对话：记在响应头里，回答照常进行
+      console.error("[memory] 加载失败", error);
+    }
+  }
+
   const systemPrompt =
     buildSystemPrompt(preset) +
     toolSection +
+    memorySection +
+    referenceSection +
     (injectionDetected ? `\n\n${RUNTIME_GUARD}` : "");
 
   const messages: ChatMessage[] = [
     { role: "system", content: systemPrompt },
-    ...cleaned.map((message) =>
+    ...workingMessages.map((message) =>
       message.role === "user"
         ? { role: "user" as const, content: wrapUserInput(message.content) }
         : message
     ),
   ];
 
-  // 工具清单只在这里生成，前端传什么都不影响
   const tools = toolsOn ? listTools() : [];
-  const provider = getProvider({
-    enableThinking: body.enableThinking,
-    personaId: preset.id,
-    enableTools: toolsOn,
-  });
   const encoder = new TextEncoder();
 
   const stream = new ReadableStream<Uint8Array>({
@@ -100,7 +180,17 @@ export async function POST(request: Request) {
       };
 
       try {
-        // 第 3 期：由 Agent 循环驱动「模型 → 工具 → 模型」
+        // 第 4 期：先把本轮用了哪些记忆、命中了哪些引用告诉前端
+        if (memoryOn) {
+          send({
+            type: "memory",
+            summaryUsed,
+            profileUsed,
+            chunksUsed: citations.length,
+          });
+          if (citations.length > 0) send({ type: "citation", citations });
+        }
+
         for await (const event of runAgent({
           provider,
           messages,
@@ -130,6 +220,8 @@ export async function POST(request: Request) {
       "X-Vonsue-Persona-Version": preset.version,
       "X-Prompt-Guard": injectionDetected ? "1" : "0",
       "X-Vonsue-Tools": toolsOn ? tools.map((t) => t.name).join(",") : "off",
+      "X-Vonsue-Memory": memoryOn ? "on" : "off",
+      "X-Vonsue-Citations": String(citations.length),
     },
   });
 }

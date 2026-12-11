@@ -11,6 +11,7 @@ import {
   DEFAULT_TOOLS_ENABLED,
   type ChatMessageView,
   type ChatSession,
+  type CitationView,
   type StreamEvent,
 } from "@vonsue/shared";
 import { Sidebar } from "./chat-ui/Sidebar";
@@ -18,6 +19,7 @@ import { PersonaSelector } from "./chat-ui/PersonaSelector";
 import { EmptyState } from "./chat-ui/EmptyState";
 import { MessageList } from "./chat-ui/MessageList";
 import { ChatInput } from "./chat-ui/ChatInput";
+import { KnowledgePanel, CitationList } from "./chat-ui/KnowledgePanel";
 import type { ChatMode } from "./chat-ui/constants";
 
 export default function ChatUI() {
@@ -27,9 +29,15 @@ export default function ChatUI() {
   const [thinking, setThinking] = useState(false);
   const [enableThinking, setEnableThinking] = useState(false);
   const [enableTools, setEnableTools] = useState(DEFAULT_TOOLS_ENABLED);
+  const [enableMemory, setEnableMemory] = useState(true);
   const [mode, setMode] = useState<ChatMode>("对话");
   const [personaOpen, setPersonaOpen] = useState(false);
+  const [knowledgeOpen, setKnowledgeOpen] = useState(false);
   const [guardNotice, setGuardNotice] = useState(false);
+  // 第 4 期：userId 是记忆隔离键，存在 localStorage（这一期还没登录系统）
+  const [userId, setUserId] = useState("");
+  const [citations, setCitations] = useState<CitationView[]>([]);
+  const [memoryNotice, setMemoryNotice] = useState("");
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -37,6 +45,16 @@ export default function ChatUI() {
   // 人设按会话绑定；第 1 期存下的旧会话没有该字段，回退到默认人设
   const currentPersonaId = activeSession?.personaId ?? DEFAULT_PERSONA_ID;
   const currentPreset = getPersonaPreset(currentPersonaId);
+
+  useEffect(() => {
+    const KEY = "vonsue-user-id";
+    let id = window.localStorage.getItem(KEY);
+    if (!id) {
+      id = crypto.randomUUID();
+      window.localStorage.setItem(KEY, id);
+    }
+    setUserId(id);
+  }, []);
 
   useEffect(() => {
     const stored = loadSessions();
@@ -124,9 +142,11 @@ export default function ChatUI() {
     ]);
     setInput("");
     setThinking(true);
-    setGuardNotice(false);
+      setGuardNotice(false);
+      setCitations([]);
+      setMemoryNotice("");
 
-    const controller = new AbortController();
+      const controller = new AbortController();
     abortRef.current = controller;
 
     try {
@@ -139,6 +159,9 @@ export default function ChatUI() {
           enableThinking,
           personaId: currentPersonaId,
           enableTools,
+          sessionId: activeId,
+          userId,
+          enableMemory,
         }),
         signal: controller.signal,
       });
@@ -245,6 +268,16 @@ export default function ChatUI() {
                   : message
               )
             );
+          } else if (event.type === "citation") {
+            // 第 4 期：检索命中的片段，展示来源卡片
+            setCitations(event.citations);
+          } else if (event.type === "memory") {
+            // 第 4 期：透明展示本轮实际注入了哪些记忆
+            const parts: string[] = [];
+            if (event.summaryUsed) parts.push("历史摘要");
+            if (event.profileUsed) parts.push("用户画像");
+            if (event.chunksUsed > 0) parts.push(`知识库 ${event.chunksUsed} 条`);
+            setMemoryNotice(parts.length > 0 ? `本轮已注入：${parts.join(" · ")}` : "本轮未命中记忆");
           } else if (event.type === "error") {
             updateActiveMessages((messages) =>
               messages.map((message) =>
@@ -323,10 +356,19 @@ export default function ChatUI() {
           ) : (
             <MessageList messages={messages} thinking={thinking} />
           )}
+          {citations.length > 0 && (
+            <div className="mx-auto max-w-[760px] px-6 pb-4">
+              <CitationList citations={citations} />
+            </div>
+          )}
         </div>
 
-        <div className="shrink-0 px-6 pb-5 pt-2">
+        <div className="relative shrink-0 px-6 pb-5 pt-2">
           <div className="mx-auto max-w-[860px]">
+            <KnowledgePanel
+              open={knowledgeOpen}
+              onClose={() => setKnowledgeOpen(false)}
+            />
             <PersonaSelector
               currentPersonaId={currentPersonaId}
               currentPreset={currentPreset}
@@ -335,11 +377,18 @@ export default function ChatUI() {
               onSelect={selectPersona}
             />
 
-            {guardNotice && (
-              <div className="mb-2">
-                <span className="rounded-md bg-[#FFF6E5] px-2 py-1 text-[11px] text-[#A9761B]">
-                  ⚠️ 检测到疑似提示词注入，服务端已加固
-                </span>
+            {(guardNotice || memoryNotice) && (
+              <div className="mb-2 flex flex-wrap gap-2">
+                {guardNotice && (
+                  <span className="rounded-md bg-[#FFF6E5] px-2 py-1 text-[11px] text-[#A9761B]">
+                    ⚠️ 检测到疑似提示词注入，服务端已加固
+                  </span>
+                )}
+                {memoryNotice && (
+                  <span className="rounded-md bg-[#F1F6F2] px-2 py-1 text-[11px] text-[#4A7C59]">
+                    {memoryNotice}
+                  </span>
+                )}
               </div>
             )}
 
@@ -355,6 +404,10 @@ export default function ChatUI() {
               }
               enableTools={enableTools}
               onToggleTools={() => setEnableTools((value) => !value)}
+              enableMemory={enableMemory}
+              onToggleMemory={() => setEnableMemory((value) => !value)}
+              knowledgeOpen={knowledgeOpen}
+              onToggleKnowledge={() => setKnowledgeOpen((value) => !value)}
             />
 
             <p className="mt-2 text-center text-[10px] text-[#bbb]">

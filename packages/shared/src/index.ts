@@ -68,3 +68,6 @@ export type {
   ToolCallView,
   JsonSchema,
 } from "./tools";
+
+// 第 4 期：记忆与知识库（短期压缩 / 长期画像 / RAG）
+export * from "./memory";

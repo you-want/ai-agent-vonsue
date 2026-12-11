@@ -41,5 +41,8 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# 本地文档与视频资源，不上传
+# 本地视频资源，不上传
 /docs/video/
+
+# 第 4 期：运行时记忆库（用户画像、摘要、上传的文档向量）
+.data/

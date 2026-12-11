@@ -31,6 +31,10 @@ export type StreamEvent =
   | { type: "reasoning"; text: string }
   | { type: "tool_call"; call: ToolCall }
   | { type: "tool_result"; result: ToolResult }
+  /** 第 4 期：检索命中的知识库引用，前端展示来源卡片 */
+  | { type: "citation"; citations: import("../memory/retrieval").CitationView[] }
+  /** 第 4 期：本轮实际注入了哪些记忆（摘要 / 画像 / 知识库），用于 UI 透明化 */
+  | { type: "memory"; summaryUsed: boolean; profileUsed: boolean; chunksUsed: number }
   | { type: "done"; usage?: Usage }
   | { type: "error"; message: string };
 

@@ -19,6 +19,10 @@ export function ChatInput({
   onToggleThinking,
   enableTools,
   onToggleTools,
+  enableMemory,
+  onToggleMemory,
+  knowledgeOpen,
+  onToggleKnowledge,
 }: {
   input: string;
   onInputChange: (value: string) => void;
@@ -29,6 +33,10 @@ export function ChatInput({
   onToggleThinking: () => void;
   enableTools: boolean;
   onToggleTools: () => void;
+  enableMemory: boolean;
+  onToggleMemory: () => void;
+  knowledgeOpen: boolean;
+  onToggleKnowledge: () => void;
 }) {
   return (
     <div className="mx-auto max-w-[860px] rounded-[20px] border border-[#e8e8e8] bg-white px-4 pb-3 pt-3 shadow-[0_2px_14px_rgba(0,0,0,0.04)] focus-within:border-[#d0d0d0]">
@@ -48,8 +56,11 @@ export function ChatInput({
 
       <div className="flex items-center gap-1 text-[12px] text-[#555]">
         <button
-          title="添加附件（第 4 期实现）"
-          className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-[#f5f5f5]"
+          onClick={onToggleKnowledge}
+          title="第 4 期：管理知识库文档"
+          className={`flex h-7 w-7 items-center justify-center rounded-md hover:bg-[#f5f5f5] ${
+            knowledgeOpen ? "text-[#8A6A22]" : ""
+          }`}
         >
           <PlusIcon />
         </button>
@@ -65,6 +76,20 @@ export function ChatInput({
         <ToolButton label="更多技能" trailing />
 
         <div className="ml-auto flex items-center gap-2">
+          <button
+            onClick={onToggleMemory}
+            title="第 4 期：开关记忆（历史摘要 / 用户画像 / 知识库检索）"
+            className={`flex items-center gap-1 rounded-md px-2 py-1 hover:bg-[#f5f5f5] ${
+              enableMemory ? "text-[#8A6A22]" : "text-[#999]"
+            }`}
+          >
+            <span
+              className={`inline-block h-2 w-2 rounded-full ${
+                enableMemory ? "bg-[#D9A441]" : "bg-[#ccc]"
+              }`}
+            />
+            记忆{enableMemory ? "开" : "关"}
+          </button>
           <button
             onClick={onToggleTools}
             title="第 3 期：开关工具调用（关闭后望叙只能凭已有知识回答）"

@@ -12,6 +12,7 @@ import {
   type ChatMessageView,
   type ChatSession,
   type CitationView,
+  type ImageAttachment,
   type StreamEvent,
 } from "@vonsue/shared";
 import { Sidebar } from "./chat-ui/Sidebar";
@@ -30,6 +31,9 @@ export default function ChatUI() {
   const [enableThinking, setEnableThinking] = useState(false);
   const [enableTools, setEnableTools] = useState(DEFAULT_TOOLS_ENABLED);
   const [enableMemory, setEnableMemory] = useState(true);
+  // 第 5 期：识图开关与待发送图片。图片先存在内存里，发送后随消息一起进 localStorage
+  const [enableVision, setEnableVision] = useState(true);
+  const [attachments, setAttachments] = useState<ImageAttachment[]>([]);
   const [mode, setMode] = useState<ChatMode>("对话");
   const [personaOpen, setPersonaOpen] = useState(false);
   const [knowledgeOpen, setKnowledgeOpen] = useState(false);
@@ -102,7 +106,10 @@ export default function ChatUI() {
   );
 
   async function send(text: string) {
-    const content = text.trim();
+    const typed = text.trim();
+    const images = [...attachments];
+    // 只发图片也允许：默认补一句问法，模型才知道要做什么
+    const content = typed || (images.length > 0 ? "请描述这张图片" : "");
     if (!content || thinking || !activeId) return;
 
     if (activeSession?.messages.length === 0) {
@@ -120,6 +127,7 @@ export default function ChatUI() {
       role: "user",
       content,
       createdAt: Date.now(),
+      ...(images.length > 0 ? { attachments: images } : {}),
     };
     const assistantMessage: ChatMessageView = {
       id: makeId(),
@@ -132,8 +140,18 @@ export default function ChatUI() {
     const history = (activeSession?.messages ?? []).map((message) => ({
       role: message.role,
       content: message.content,
+      ...(message.role === "user" && message.attachments?.length
+        ? { attachments: message.attachments }
+        : {}),
     }));
-    const payload = [...history, { role: "user" as const, content }];
+    const payload = [
+      ...history,
+      {
+        role: "user" as const,
+        content,
+        ...(images.length > 0 ? { attachments: images } : {}),
+      },
+    ];
 
     updateActiveMessages((messages) => [
       ...messages,
@@ -141,6 +159,7 @@ export default function ChatUI() {
       assistantMessage,
     ]);
     setInput("");
+    setAttachments([]);
     setThinking(true);
       setGuardNotice(false);
       setCitations([]);
@@ -159,6 +178,7 @@ export default function ChatUI() {
           enableThinking,
           personaId: currentPersonaId,
           enableTools,
+          enableVision,
           sessionId: activeId,
           userId,
           enableMemory,
@@ -406,6 +426,10 @@ export default function ChatUI() {
               onToggleTools={() => setEnableTools((value) => !value)}
               enableMemory={enableMemory}
               onToggleMemory={() => setEnableMemory((value) => !value)}
+              enableVision={enableVision}
+              onToggleVision={() => setEnableVision((value) => !value)}
+              attachments={attachments}
+              onAttachmentsChange={setAttachments}
               knowledgeOpen={knowledgeOpen}
               onToggleKnowledge={() => setKnowledgeOpen((value) => !value)}
             />

@@ -148,24 +148,37 @@ export function createPolyLLMProvider(
           config.model,
           {
             // 第 3 期：透传 tool 消息与工具意图，并把 tools 定义交给统一层
-            messages: messages.map((message) => ({
-              role: message.role,
-              content: message.content,
-              ...(message.toolCallId ? { toolCallId: message.toolCallId } : {}),
-              ...(message.name ? { name: message.name } : {}),
-              ...(message.toolCalls?.length
-                ? {
-                    toolCalls: message.toolCalls.map((call) => ({
-                      id: call.id,
-                      type: "function" as const,
-                      function: {
-                        name: call.name,
-                        arguments: call.rawArguments ?? JSON.stringify(call.arguments),
-                      },
+            messages: messages.map((message) => {
+              // 第 5 期：PolyLLM 的 UnifiedMessage.content 本来就支持 content parts，
+              // 所以这里只要把附件按它的字段格式拼进去，不用动上游插件。
+              const content = message.attachments?.length
+                ? [
+                    { type: "text" as const, text: message.content },
+                    ...message.attachments.map((attachment) => ({
+                      type: "image_url" as const,
+                      imageUrl: { url: attachment.dataUrl },
                     })),
-                  }
-                : {}),
-            })),
+                  ]
+                : message.content;
+              return {
+                role: message.role,
+                content,
+                ...(message.toolCallId ? { toolCallId: message.toolCallId } : {}),
+                ...(message.name ? { name: message.name } : {}),
+                ...(message.toolCalls?.length
+                  ? {
+                      toolCalls: message.toolCalls.map((call) => ({
+                        id: call.id,
+                        type: "function" as const,
+                        function: {
+                          name: call.name,
+                          arguments: call.rawArguments ?? JSON.stringify(call.arguments),
+                        },
+                      })),
+                    }
+                  : {}),
+              };
+            }),
             ...(options.tools?.length
               ? {
                   tools: options.tools.map((tool) => ({

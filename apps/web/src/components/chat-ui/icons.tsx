@@ -115,6 +115,34 @@ export function MicIcon() {
   );
 }
 
+export function ImageIcon() {
+  return (
+    <SvgIcon size={17}>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <circle cx="8.5" cy="9" r="1.5" />
+      <path d="m4 17 4.5-4.5 3.5 3.5 3-3L20 17" />
+    </SvgIcon>
+  );
+}
+
+export function CloseIcon() {
+  return (
+    <SvgIcon size={12} strokeWidth={2}>
+      <path d="M6 6l12 12M18 6 6 18" />
+    </SvgIcon>
+  );
+}
+
+export function SpeakerIcon() {
+  return (
+    <SvgIcon size={14}>
+      <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+      <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+      <path d="M18 6a9 9 0 0 1 0 12" />
+    </SvgIcon>
+  );
+}
+
 export function SendIcon() {
   return (
     <SvgIcon size={15} strokeWidth={2}>

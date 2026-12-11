@@ -4,6 +4,7 @@ import {
   unwrapUserInput,
 } from "../personas";
 import type { ToolCall } from "../tools";
+import { formatImageSize } from "../multimodal";
 import type { ChatMessage, ChatProvider, StreamEvent } from "./types";
 
 export interface MockProviderOptions {
@@ -42,6 +43,13 @@ export function createMockProvider(
         .reverse()
         .find((message) => message.role === "user");
       const question = unwrapUserInput(lastUser?.content ?? "你好");
+
+      // 第 5 期：演示模式不假装识别图片，只如实报告收到了什么。
+      // 真正的识图需要配置支持 vision 的模型。
+      if (lastUser?.attachments?.length) {
+        yield* imageAnswer(lastUser.attachments, question);
+        return;
+      }
 
       if (lastTool) {
         yield* finalAnswer(preset.personaId, question, lastTool.content);
@@ -141,6 +149,33 @@ async function* plainAnswer(
   for (const char of reply) {
     yield { type: "delta", text: char };
     await sleep(10);
+  }
+  yield { type: "done" };
+}
+
+async function* imageAnswer(
+  attachments: NonNullable<ChatMessage["attachments"]>,
+  question: string
+): AsyncGenerator<StreamEvent> {
+  const lines = attachments.map(
+    (item, index) =>
+      `${index + 1}. ${item.name || "未命名图片"} · ${item.mimeType} · ${formatImageSize(item.size)}`
+  );
+  const reply =
+    `演示模式：我收到了 ${attachments.length} 张图片，但没有接入视觉模型，不能假装看懂内容。\n\n` +
+    `${lines.join("\n")}\n\n` +
+    `你的文字问题是：${question || "（未填写）"}\n` +
+    `配置支持 vision 的模型后，图片会按 image_url content part 一起发给模型；` +
+    `这里的链路和真实模式是同一条。`;
+
+  yield {
+    type: "reasoning",
+    text: "本轮带图片，但当前是 mock provider：只校验附件链路，不编造识别结果。",
+  };
+  await sleep(250);
+  for (const char of reply) {
+    yield { type: "delta", text: char };
+    await sleep(6);
   }
   yield { type: "done" };
 }

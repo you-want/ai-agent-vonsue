@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="680" viewBox="0 0 1200 680">
+  <rect width="1200" height="680" fill="#FAF7F0"/>
+  <g stroke="#D9A441" stroke-width="0.6" opacity="0.16">
+    <path d="M0 100H1200M0 200H1200M0 300H1200M0 400H1200M0 500H1200M0 600H1200"/>
+  </g>
+  <text x="60" y="72" font-family="PingFang SC, sans-serif" font-size="26" fill="#1A1A1A" font-weight="700">语音链路：浏览器负责转文字和朗读，模型只收文字</text>
+
+  <g font-family="PingFang SC, sans-serif">
+    <rect x="70" y="150" width="1060" height="170" rx="16" fill="#fff" stroke="#2E5A5A" stroke-width="1.5"/>
+    <text x="100" y="190" font-size="18" fill="#2E5A5A" font-weight="600">输入：SpeechRecognition</text>
+    <rect x="100" y="220" width="200" height="70" rx="10" fill="#F7F3EA" stroke="#D9A441"/>
+    <text x="200" y="263" text-anchor="middle" font-size="16" fill="#333">麦克风声音</text>
+    <path d="M300 255h60" stroke="#2E5A5A" stroke-width="2" marker-end="url(#arrow3)"/>
+    <rect x="360" y="220" width="230" height="70" rx="10" fill="#F7F3EA" stroke="#D9A441"/>
+    <text x="475" y="255" text-anchor="middle" font-size="16" fill="#333">浏览器识别成文字</text>
+    <text x="475" y="277" text-anchor="middle" font-size="12" fill="#777">HTTPS / localhost + 权限</text>
+    <path d="M590 255h60" stroke="#2E5A5A" stroke-width="2" marker-end="url(#arrow3)"/>
+    <rect x="650" y="220" width="190" height="70" rx="10" fill="#F7F3EA" stroke="#D9A441"/>
+    <text x="745" y="263" text-anchor="middle" font-size="16" fill="#333">先回输入框</text>
+    <path d="M840 255h60" stroke="#2E5A5A" stroke-width="2" marker-end="url(#arrow3)"/>
+    <rect x="900" y="220" width="190" height="70" rx="10" fill="#2E5A5A"/>
+    <text x="995" y="263" text-anchor="middle" font-size="16" fill="#fff">用户确认再发送</text>
+
+    <rect x="70" y="370" width="1060" height="170" rx="16" fill="#fff" stroke="#D9A441" stroke-width="1.5"/>
+    <text x="100" y="410" font-size="18" fill="#8A6A22" font-weight="600">输出：speechSynthesis</text>
+    <rect x="100" y="440" width="200" height="70" rx="10" fill="#F7F3EA" stroke="#D9A441"/>
+    <text x="200" y="483" text-anchor="middle" font-size="16" fill="#333">模型文字回答</text>
+    <path d="M300 475h60" stroke="#D9A441" stroke-width="2" marker-end="url(#arrow3)"/>
+    <rect x="360" y="440" width="230" height="70" rx="10" fill="#F7F3EA" stroke="#D9A441"/>
+    <text x="475" y="475" text-anchor="middle" font-size="16" fill="#333">朗读按钮</text>
+    <text x="475" y="497" text-anchor="middle" font-size="12" fill="#777">zh-CN · rate 1</text>
+    <path d="M590 475h60" stroke="#D9A441" stroke-width="2" marker-end="url(#arrow3)"/>
+    <rect x="650" y="440" width="190" height="70" rx="10" fill="#F7F3EA" stroke="#D9A441"/>
+    <text x="745" y="483" text-anchor="middle" font-size="16" fill="#333">系统中文声音</text>
+    <path d="M840 475h60" stroke="#D9A441" stroke-width="2" marker-end="url(#arrow3)"/>
+    <rect x="900" y="440" width="190" height="70" rx="10" fill="#D9A441"/>
+    <text x="995" y="483" text-anchor="middle" font-size="16" fill="#fff">从扬声器出来</text>
+  </g>
+
+  <text x="70" y="600" font-family="PingFang SC, sans-serif" font-size="15" fill="#777">模型没有长耳朵，也没有长嘴巴：它只在文字层参与。</text>
+
+  <defs>
+    <marker id="arrow3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5"/>
+    </marker>
+  </defs>
+</svg>

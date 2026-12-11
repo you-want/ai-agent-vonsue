@@ -6,6 +6,8 @@ export interface ChatMessageView {
   createdAt: number;
   /** 第 3 期：本条消息里发生的工具调用。旧 localStorage 数据没有该字段 */
   toolCalls?: import("./tools").ToolCallView[];
+  /** 第 5 期：用户消息里的图片缩略图。旧 localStorage 数据没有该字段 */
+  attachments?: import("./providers/types").ImageAttachment[];
 }
 
 export interface ChatSession {
@@ -47,7 +49,21 @@ export function loadSessions(): ChatSession[] {
 
 export function saveSessions(sessions: ChatSession[]) {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
+  } catch (error) {
+    // 第 5 期：图片会撑大 localStorage。存不下时退回只保留会话骨架，
+    // 至少不让整个页面因为 QuotaExceededError 崩掉。
+    const isQuota =
+      error instanceof DOMException &&
+      (error.name === "QuotaExceededError" || error.name === "NS_ERROR_DOM_QUOTA_REACHED");
+    if (!isQuota) throw error;
+    const slim = sessions.map((session) => ({
+      ...session,
+      messages: session.messages.map(({ attachments: _attachments, ...message }) => message),
+    }));
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(slim));
+  }
 }
 
 export function makeId() {

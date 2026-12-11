@@ -13,11 +13,23 @@ export {
 export type {
   ChatMessage,
   ChatProvider,
+  ImageAttachment,
   Role,
   StreamEvent,
   StreamOptions,
   Usage,
 } from "./providers/types";
+
+// 第 5 期：多模态附件约定（前端压缩 / 服务端校验共用）
+export {
+  IMAGE_MIME_TYPES,
+  MAX_IMAGES_PER_MESSAGE,
+  MAX_IMAGE_BYTES,
+  extractBase64,
+  formatImageSize,
+  isImageAttachment,
+} from "./multimodal";
+export type { ImageMimeType } from "./multimodal";
 
 export type { ChatMessageView, ChatSession } from "./chat";
 export {

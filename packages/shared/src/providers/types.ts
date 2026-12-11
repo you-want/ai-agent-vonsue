@@ -9,6 +9,24 @@ import type { ToolCall, ToolDefinition, ToolResult } from "../tools";
 
 export type Role = "system" | "user" | "assistant" | "tool";
 
+/**
+ * 第 5 期：用户随消息附带的图片。
+ *
+ * 只收浏览器转成 data URL 的图片，不收任意文件；服务端还会再做一次
+ * MIME、体积和文件头校验。content 继续保留纯文本，这样第 2～4 期的
+ * 输入隔离、摘要、画像、RAG 都不用改。
+ */
+export interface ImageAttachment {
+  type: "image";
+  mimeType: "image/png" | "image/jpeg" | "image/webp";
+  /** 原始文件名，只用于界面展示；服务端限制长度 */
+  name?: string;
+  /** data:image/...;base64,... */
+  dataUrl: string;
+  /** 前端压缩后的字节数，仅用于展示与提示 */
+  size?: number;
+}
+
 export interface ChatMessage {
   role: Role;
   content: string;
@@ -18,6 +36,8 @@ export interface ChatMessage {
   toolCalls?: ToolCall[];
   /** tool 消息专用：工具名（部分厂商要求） */
   name?: string;
+  /** 第 5 期：仅 user 消息允许携带图片附件 */
+  attachments?: ImageAttachment[];
 }
 
 export interface Usage {

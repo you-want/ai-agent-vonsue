@@ -23,6 +23,7 @@ import {
   type ChatMessage,
 } from "@vonsue/shared";
 import { getMemoryStore as loadStore, getEmbedder as loadEmbedder, persistMemory } from "../../../lib/server-memory";
+import { validateChatAttachments } from "../../../lib/multimodal";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -38,6 +39,8 @@ interface ChatRequestBody {
   sessionId?: string;
   userId?: string;
   enableMemory?: boolean;
+  /** 第 5 期：前端只能传开关；图片本体仍走 messages 里的附件 */
+  enableVision?: boolean;
 }
 
 export async function POST(request: Request) {
@@ -62,9 +65,24 @@ export async function POST(request: Request) {
   }
 
   // 2) 清洗消息：剥掉客户端伪造的 system / tool 消息
-  const cleaned = sanitizeMessages(body.messages ?? []);
-  if (cleaned.length === 0) {
+  const sanitized = sanitizeMessages(body.messages ?? []);
+  if (sanitized.length === 0) {
     return Response.json({ error: "messages 不能为空" }, { status: 400 });
+  }
+
+  // 第 5 期：图片在服务端做真正的白名单 / 体积 / 文件头校验
+  const attachmentCheck = validateChatAttachments(sanitized);
+  if (!attachmentCheck.ok) {
+    return Response.json({ error: attachmentCheck.error }, { status: 400 });
+  }
+
+  const visionOn = body.enableVision !== false;
+  let cleaned = attachmentCheck.messages;
+  let imageCount = attachmentCheck.imageCount;
+  if (!visionOn && imageCount > 0) {
+    // 关闭识图时直接剥掉附件，并且不把它们送进任何 provider
+    cleaned = cleaned.map((message: ChatMessage) => ({ ...message, attachments: undefined }));
+    imageCount = 0;
   }
 
   // 3) 注入检测
@@ -77,6 +95,14 @@ export async function POST(request: Request) {
       `涉及计算、天气、需要查证的事实时，优先调用工具而不是凭记忆回答；` +
       `工具结果以 tool 消息返回后，再据此作答。`
     : `\n\n【工具状态】本轮工具已关闭，只能基于已有知识回答。`;
+
+  // 第 5 期：把图片状态写进 System Prompt，让模型知道有没有图可看
+  const visionSection = !visionOn
+    ? `\n\n【图片状态】本轮识图已关闭，用户附带的图片没有传给你；不要假装看过图。`
+    : imageCount > 0
+      ? `\n\n【图片状态】本轮用户附带 ${imageCount} 张图片，已按模型协议传入。` +
+        `只描述图中确实可见的内容；看不清就说看不清，不要脑补文字或细节。`
+      : "";
 
   // ── 第 4 期：记忆与 RAG ────────────────────────────────────────────
   const memoryOn = body.enableMemory !== false;
@@ -157,6 +183,7 @@ export async function POST(request: Request) {
   const systemPrompt =
     buildSystemPrompt(preset) +
     toolSection +
+    visionSection +
     memorySection +
     referenceSection +
     (injectionDetected ? `\n\n${RUNTIME_GUARD}` : "");
@@ -165,7 +192,13 @@ export async function POST(request: Request) {
     { role: "system", content: systemPrompt },
     ...workingMessages.map((message) =>
       message.role === "user"
-        ? { role: "user" as const, content: wrapUserInput(message.content) }
+        ? {
+            role: "user" as const,
+            content: wrapUserInput(message.content),
+            ...(message.attachments?.length
+              ? { attachments: message.attachments }
+              : {}),
+          }
         : message
     ),
   ];
@@ -222,6 +255,8 @@ export async function POST(request: Request) {
       "X-Vonsue-Tools": toolsOn ? tools.map((t) => t.name).join(",") : "off",
       "X-Vonsue-Memory": memoryOn ? "on" : "off",
       "X-Vonsue-Citations": String(citations.length),
+      "X-Vonsue-Vision": visionOn ? "on" : "off",
+      "X-Vonsue-Images": String(imageCount),
     },
   });
 }

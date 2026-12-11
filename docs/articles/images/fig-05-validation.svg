@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="680" viewBox="0 0 1200 680">
+  <rect width="1200" height="680" fill="#FAF7F0"/>
+  <g stroke="#D9A441" stroke-width="0.6" opacity="0.16">
+    <path d="M0 100H1200M0 200H1200M0 300H1200M0 400H1200M0 500H1200M0 600H1200"/>
+  </g>
+  <text x="60" y="72" font-family="PingFang SC, sans-serif" font-size="26" fill="#1A1A1A" font-weight="700">服务端图片校验：前端压缩不算安全边界</text>
+
+  <g font-family="PingFang SC, sans-serif">
+    <rect x="70" y="170" width="190" height="110" rx="14" fill="#fff" stroke="#D9A441" stroke-width="1.5"/>
+    <text x="165" y="215" text-anchor="middle" font-size="18" fill="#1A1A1A" font-weight="600">客户端</text>
+    <text x="165" y="248" text-anchor="middle" font-size="13" fill="#777">base64 data URL</text>
+
+    <path d="M260 225h50" stroke="#D9A441" stroke-width="2" marker-end="url(#arrow2)"/>
+    <rect x="310" y="150" width="210" height="150" rx="14" fill="#fff" stroke="#2E5A5A" stroke-width="1.5"/>
+    <text x="415" y="190" text-anchor="middle" font-size="17" fill="#2E5A5A" font-weight="600">① MIME 白名单</text>
+    <text x="415" y="225" text-anchor="middle" font-size="14" fill="#444">png / jpeg / webp</text>
+    <text x="415" y="258" text-anchor="middle" font-size="13" fill="#777">SVG 和 GIF 不收</text>
+
+    <path d="M520 225h50" stroke="#2E5A5A" stroke-width="2" marker-end="url(#arrow2)"/>
+    <rect x="570" y="150" width="210" height="150" rx="14" fill="#fff" stroke="#2E5A5A" stroke-width="1.5"/>
+    <text x="675" y="190" text-anchor="middle" font-size="17" fill="#2E5A5A" font-weight="600">② 解码后体积</text>
+    <text x="675" y="225" text-anchor="middle" font-size="14" fill="#444">Buffer.from(base64)</text>
+    <text x="675" y="258" text-anchor="middle" font-size="13" fill="#777">单张 ≤ 2 MB</text>
+
+    <path d="M780 225h50" stroke="#2E5A5A" stroke-width="2" marker-end="url(#arrow2)"/>
+    <rect x="830" y="150" width="210" height="150" rx="14" fill="#fff" stroke="#2E5A5A" stroke-width="1.5"/>
+    <text x="935" y="190" text-anchor="middle" font-size="17" fill="#2E5A5A" font-weight="600">③ 文件头魔数</text>
+    <text x="935" y="225" text-anchor="middle" font-size="14" fill="#444">PNG / JPEG / WebP</text>
+    <text x="935" y="258" text-anchor="middle" font-size="13" fill="#777">改扩展名混不过来</text>
+
+    <path d="M935 300v60" stroke="#2E5A5A" stroke-width="2" marker-end="url(#arrow2)"/>
+    <rect x="780" y="360" width="310" height="100" rx="14" fill="#2E5A5A"/>
+    <text x="935" y="402" text-anchor="middle" font-size="18" fill="#fff" font-weight="600">通过 → 交给 provider</text>
+    <text x="935" y="434" text-anchor="middle" font-size="13" fill="#D9E4DE">任何一项失败 → 400 + 人话错误</text>
+
+    <rect x="120" y="430" width="560" height="160" rx="16" fill="#fff" stroke="#D9A441" stroke-width="1.2"/>
+    <text x="150" y="472" font-size="18" fill="#8A6A22" font-weight="600">为什么不在 sanitizeMessages 里丢掉非法项？</text>
+    <text x="150" y="512" font-size="16" fill="#444">悄悄丢掉 = 客户端收到 200，还以为发成功了。</text>
+    <text x="150" y="546" font-size="16" fill="#444">可疑对象要送到校验层，由校验层明确说「哪里不合法」。</text>
+  </g>
+
+  <defs>
+    <marker id="arrow2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5"/>
+    </marker>
+  </defs>
+</svg>

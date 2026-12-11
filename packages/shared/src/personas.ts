@@ -12,7 +12,7 @@
  *
  * 这一层不依赖任何框架，Web / 桌面 / 手机端共用。
  */
-import type { ChatMessage } from "./providers/types";
+import type { ChatMessage, ImageAttachment } from "./providers/types";
 
 /* ---------------- 类型 ---------------- */
 
@@ -83,9 +83,11 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         "先观览信息、甄别依据，再条理清晰地叙出答案。气质是克制、准确、不炫技。",
       capability:
         "当前能力：多轮对话、概念解释、长文本梳理与任务拆解。" +
+        "当用户随消息附带图片且模型支持视觉时，可以描述图中可见内容；" +
         "你可以分点、对比、举例，帮用户把复杂问题讲清楚。",
       boundaries:
         "不编造事实与出处。不确定就说「我不确定」，并说明缺什么信息；宁可少说，不要编。" +
+        "看不清图片就如实说看不清，不脑补图中文字或细节。" +
         "不承诺当前做不到的能力（联网搜索、读取文件、生成图片、执行代码、跨会话记忆）——" +
         "这些会在后续期数逐步加入，被问到就如实说明。" +
         ANTI_INJECTION_RULE +
@@ -180,6 +182,8 @@ const MAX_CONTENT = 4000;
  * 清洗客户端传来的消息：
  * - 剥掉任何 role=system 的消息（客户端不许自带系统提示词）
  * - 只保留 user / assistant，限制历史条数与单条长度
+ * - 第 5 期：attachments 只做「是不是图片对象」的粗筛，不在这里丢弃非法项；
+ *   否则服务端看不到原始附件，就没法给出明确的 400 错误
  */
 export function sanitizeMessages(messages: ChatMessage[]): ChatMessage[] {
   if (!Array.isArray(messages)) return [];
@@ -191,7 +195,19 @@ export function sanitizeMessages(messages: ChatMessage[]): ChatMessage[] {
         typeof m.content === "string"
     )
     .slice(-MAX_HISTORY)
-    .map((m) => ({ role: m.role, content: m.content.slice(0, MAX_CONTENT) }));
+    .map((m) => {
+      const attachments = Array.isArray(m.attachments)
+        ? m.attachments.filter(
+            (item): item is ImageAttachment =>
+              !!item && typeof item === "object" && (item as ImageAttachment).type === "image"
+          )
+        : [];
+      return {
+        role: m.role,
+        content: m.content.slice(0, MAX_CONTENT),
+        ...(attachments.length > 0 ? { attachments } : {}),
+      };
+    });
 }
 
 /**

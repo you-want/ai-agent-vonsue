@@ -107,6 +107,20 @@ function toWireMessages(messages: ChatMessage[]) {
         })),
       };
     }
+    // 第 5 期：用户图片转成 OpenAI 兼容的 content parts。
+    // 文本仍放在第一段，这样第 2 期的 <user_input> 隔离不会被拆散。
+    if (message.role === "user" && message.attachments?.length) {
+      return {
+        role: "user" as const,
+        content: [
+          { type: "text", text: message.content },
+          ...message.attachments.map((attachment) => ({
+            type: "image_url",
+            image_url: { url: attachment.dataUrl },
+          })),
+        ],
+      };
+    }
     return { role: message.role, content: message.content };
   });
 }

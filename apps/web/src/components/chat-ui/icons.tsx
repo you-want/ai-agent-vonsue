@@ -182,6 +182,17 @@ export function WrenchIcon() {
   );
 }
 
+/** MCP 入口：插头 */
+export function PlugIcon() {
+  return (
+    <SvgIcon size={16} strokeWidth={1.6}>
+      <path d="M9 3v5M15 3v5" />
+      <path d="M7 8h10v3a5 5 0 0 1-10 0V8Z" />
+      <path d="M12 16v5" />
+    </SvgIcon>
+  );
+}
+
 /** 技能入口：微光 */
 export function SparkleIcon() {
   return (

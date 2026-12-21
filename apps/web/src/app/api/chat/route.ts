@@ -24,6 +24,8 @@ import {
 } from "@vonsue/shared";
 import { getMemoryStore as loadStore, getEmbedder as loadEmbedder, persistMemory } from "../../../lib/server-memory";
 import { validateChatAttachments } from "../../../lib/multimodal";
+import { getClients } from "../../../lib/mcp/store";
+import { collectMcpTools, createCompositeExecutor } from "../../../lib/mcp/servers";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -90,11 +92,6 @@ export async function POST(request: Request) {
 
   // 4) 服务端组装 System Prompt
   const toolsOn = body.enableTools !== false && DEFAULT_TOOLS_ENABLED;
-  const toolSection = toolsOn
-    ? `\n\n【可用工具】你拥有 calculator / get_weather / search_knowledge 三个工具。` +
-      `涉及计算、天气、需要查证的事实时，优先调用工具而不是凭记忆回答；` +
-      `工具结果以 tool 消息返回后，再据此作答。`
-    : `\n\n【工具状态】本轮工具已关闭，只能基于已有知识回答。`;
 
   // 第 5 期：把图片状态写进 System Prompt，让模型知道有没有图可看
   const visionSection = !visionOn
@@ -108,6 +105,24 @@ export async function POST(request: Request) {
   const memoryOn = body.enableMemory !== false;
   const sessionId = typeof body.sessionId === "string" ? body.sessionId : "";
   const userId = typeof body.userId === "string" ? body.userId : "";
+
+  // ── 第 6 期：MCP 工具 ──────────────────────────────────────────────
+  // 只按 userId 取已挂载 Client，前端无法指定工具或命令。
+  const mcpClients = toolsOn ? getClients(userId) : new Map();
+  const mcpTools = collectMcpTools(mcpClients);
+  const allToolNames = [
+    ...(toolsOn ? ["calculator", "get_weather", "search_knowledge"] : []),
+    ...mcpTools.map((tool) => tool.name),
+  ];
+  const toolSection = toolsOn
+    ? `\n\n【可用工具】你拥有这些工具：${allToolNames.join(" / ") || "（暂无）"}。` +
+      (mcpTools.length
+        ? `其中 mcp__ 开头的是外部 Server 提供的工具，和普通工具一样调用即可。`
+        : "") +
+      `涉及计算、天气、需要查证、或要读外部文件时优先调用工具；` +
+      `工具结果以 tool 消息返回后，再据此作答。`
+    : `\n\n【工具状态】本轮工具已关闭，只能基于已有知识回答。`;
+
   const provider = getProvider({
     enableThinking: body.enableThinking,
     personaId: preset.id,
@@ -203,7 +218,8 @@ export async function POST(request: Request) {
     ),
   ];
 
-  const tools = toolsOn ? listTools() : [];
+  const tools = toolsOn ? [...listTools(), ...mcpTools] : [];
+  const executeToolForRequest = createCompositeExecutor(mcpClients);
   const encoder = new TextEncoder();
 
   const stream = new ReadableStream<Uint8Array>({
@@ -230,6 +246,7 @@ export async function POST(request: Request) {
           tools,
           signal: request.signal,
           enableThinking: body.enableThinking,
+          executeTool: executeToolForRequest,
         })) {
           send(event);
         }
@@ -257,6 +274,7 @@ export async function POST(request: Request) {
       "X-Vonsue-Citations": String(citations.length),
       "X-Vonsue-Vision": visionOn ? "on" : "off",
       "X-Vonsue-Images": String(imageCount),
+      "X-Vonsue-Mcp-Tools": String(mcpTools.length),
     },
   });
 }

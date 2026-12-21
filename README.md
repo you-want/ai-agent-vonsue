@@ -27,21 +27,25 @@
 - [x] **第 4 期**：记忆与知识库（RAG）—— 上下文压缩 + 用户画像 + 文档检索 + pgvector 方案
 
 - [x] **第 5 期**：多模态 —— 图片上传与识图开关、Web Speech 语音输入与朗读
-- [ ] 第 6 期：PWA，装到手机上
-- [ ] 第 7 期：Tauri / Capacitor 打包上架
+- [x] **第 6 期**：MCP —— 挂载外部 Server、工具发现与调用、stdio / HTTP 传输、安全边界
+- [ ] 第 7 期：多 Agent 编排
+- [ ] 第 8 期：可观测与评测
+- [ ] 第 9 期：工程化落地（登录 / 多用户 / PWA / 桌面端）
 
 ## 仓库结构
 
-这是一个 pnpm workspace，按「多端」分层。现在只有 Web 端有代码，桌面与手机端是预留目录——等做到对应期数再填代码，避免空配置拖慢主线。
+这是一个 pnpm workspace，按「多端」分层。现在只有 Web 端有代码，桌面与手机端是预留目录——等做到第 9 期工程化落地时再填代码，避免空配置拖慢主线。
 
 ```
 vonsue/
 ├── apps/
 │   ├── web/           # Next.js Web 端（当前唯一有代码的端）
-│   ├── desktop/       # 预留：第 7 期 Tauri 桌面端
-│   └── mobile/        # 预留：第 6 期 PWA + 第 7 期 Capacitor
+│   │   ├── mcp-servers/# 第 6 期：教学用 MCP Server（stdio）+ 沙箱
+│   │   └── src/lib/mcp/# 第 6 期：MCP 传输层、客户端、白名单与组合执行器
+│   ├── desktop/       # 预留：第 9 期 Tauri 桌面端
+│   └── mobile/        # 预留：第 9 期 PWA + Capacitor
 ├── packages/
-│   └── shared/        # 三端共享：类型、Provider 抽象、会话模型
+│   └── shared/        # 三端共享：类型、Provider 抽象、会话模型、MCP 协议
 ├── docs/
 │   └── 课程大纲.md
 └── README.md
@@ -150,6 +154,25 @@ POLYLLM_BASE_URL=https://ark.cn-beijing.volces.com/api/v3
 **怎么体验**：不配 Key 直接打开页面，点推荐问题「计算 (128+37)*2」，会看到金色工具卡片依次经历「执行中 → 已完成 → 330」，最终回答引用工具结果。底部「工具开 / 关」开关可以对比：关掉后同样的问题就只能靠模型自己答。想换成真实模型，配好 `POLYLLM_API_KEY` 即可，工具定义会自动随请求发出。
 
 手写了 Function Calling 之后，再看 Vercel AI SDK 的 `streamText({ tools })` 就清楚它替你做了什么——见 `docs/AI-SDK-对比.md`。
+
+### 第 6 期：MCP，工具从内置变可插拔
+
+第 3 期的工具写死在 `tools.ts` 里，加一个工具要改代码重新部署。第 6 期让望叙能挂载外部 MCP Server，工具清单实时增加。核心代码在 `packages/shared/src/mcp/`（协议类型）和 `apps/web/src/lib/mcp/`（传输、客户端、白名单、组合执行器）。
+
+**协议就三个方法**：`initialize` 握手、`tools/list` 发现工具、`tools/call` 调用工具，内容是 JSON-RPC 2.0。两种标准传输都实现了：
+
+| 传输 | 用法 | 实现 |
+|---|---|---|
+| stdio | 本地子进程，一行一个 JSON-RPC | `spawn` + readline，按 id 对齐响应 |
+| Streamable HTTP | 远程服务，POST + JSON/SSE | fetch + SSE 首帧解析 |
+
+**接进 Agent 循环的方式**是这期最关键的设计：给 `runAgent` 加一个可注入的 `executeTool`，`mcp__` 前缀的工具路由到外部 Client，其余仍走内置。循环本身一行不改——MCP 改变的是「工具从哪来」，不是「Agent 怎么想」。
+
+**四条安全边界**：① 前端只传白名单 `serverId`，命令/URL 只在服务端；② 外部工具描述会进 System Prompt，挂载前做注入检测；③ 工具名加 `mcp__<server>__<tool>` 前缀并做字符白名单，`tools/call` 只接受发现过的工具名；④ 示例 Server 的 `read_file` 带路径沙箱。
+
+**怎么体验**：输入栏的插头图标打开 MCP 面板，点「挂载」连上 `demo` Server（一个本地 Node 进程）。然后问「现在几点」或「读一下 note.txt」，会看到 `mcp__demo__get_time` / `mcp__demo__read_file` 的工具卡片，结果是真 Server 产生的。不配 Key 也能跑：mock 只模拟「模型判断要不要调工具」，工具执行走真实 MCP 协议。
+
+教学用 Server 在 `apps/web/mcp-servers/demo.mjs`，想加自己的 Server，在 `apps/web/src/lib/mcp/servers.ts` 的白名单里加一条即可。
 
 ## 技术栈
 

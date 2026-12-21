@@ -21,6 +21,7 @@ import { EmptyState } from "./chat-ui/EmptyState";
 import { MessageList } from "./chat-ui/MessageList";
 import { ChatInput } from "./chat-ui/ChatInput";
 import { KnowledgePanel, CitationList } from "./chat-ui/KnowledgePanel";
+import { McpPanel } from "./chat-ui/McpPanel";
 import type { ChatMode } from "./chat-ui/constants";
 
 export default function ChatUI() {
@@ -37,6 +38,7 @@ export default function ChatUI() {
   const [mode, setMode] = useState<ChatMode>("对话");
   const [personaOpen, setPersonaOpen] = useState(false);
   const [knowledgeOpen, setKnowledgeOpen] = useState(false);
+  const [mcpOpen, setMcpOpen] = useState(false);
   const [guardNotice, setGuardNotice] = useState(false);
   // 第 4 期：userId 是记忆隔离键，存在 localStorage（这一期还没登录系统）
   const [userId, setUserId] = useState("");
@@ -86,6 +88,7 @@ export default function ChatUI() {
   useEffect(() => {
     setPersonaOpen(false);
     setGuardNotice(false);
+    setMcpOpen(false);
   }, [activeId]);
 
   const updateActiveMessages = useCallback(
@@ -389,6 +392,11 @@ export default function ChatUI() {
               open={knowledgeOpen}
               onClose={() => setKnowledgeOpen(false)}
             />
+            <McpPanel
+              open={mcpOpen}
+              onClose={() => setMcpOpen(false)}
+              userId={userId}
+            />
             <PersonaSelector
               currentPersonaId={currentPersonaId}
               currentPreset={currentPreset}
@@ -432,6 +440,8 @@ export default function ChatUI() {
               onAttachmentsChange={setAttachments}
               knowledgeOpen={knowledgeOpen}
               onToggleKnowledge={() => setKnowledgeOpen((value) => !value)}
+              mcpOpen={mcpOpen}
+              onToggleMcp={() => setMcpOpen((value) => !value)}
             />
 
             <p className="mt-2 text-center text-[10px] text-[#bbb]">

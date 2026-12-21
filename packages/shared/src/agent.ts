@@ -32,7 +32,17 @@ import {
   MAX_AGENT_ROUNDS,
   type ToolCall,
   type ToolDefinition,
+  type ToolResult,
 } from "./tools";
+
+/**
+ * 第 6 期：工具执行器签名。
+ * 默认用内置的 executeTool；MCP 接入时传入一个组合执行器，
+ * 把 mcp__ 前缀的工具路由到外部 Server，其余仍走内置。
+ */
+export type AgentToolExecutor = (
+  call: ToolCall
+) => Promise<ToolResult> | ToolResult;
 
 export interface RunAgentOptions extends StreamOptions {
   provider: ChatProvider;
@@ -40,6 +50,8 @@ export interface RunAgentOptions extends StreamOptions {
   tools?: ToolDefinition[];
   /** 最多几轮模型调用，默认 5 */
   maxRounds?: number;
+  /** 第 6 期：覆盖工具执行方式。不传则完全等同第 3 期的内置执行 */
+  executeTool?: AgentToolExecutor;
 }
 
 /**
@@ -56,6 +68,7 @@ export async function* runAgent(
     maxRounds = MAX_AGENT_ROUNDS,
     signal,
     enableThinking,
+    executeTool: execTool = executeTool,
   } = options;
 
   // working 是本轮的会话副本：不修改调用方传进来的数组
@@ -119,7 +132,7 @@ export async function* runAgent(
     for (const call of calls) {
       if (signal?.aborted) return;
       await new Promise((resolve) => setTimeout(resolve, 120)); // 让前端看得到调用过程
-      const result = await executeTool(call);
+      const result = await execTool(call);
       yield { type: "tool_result", result };
       working.push({
         role: "tool",

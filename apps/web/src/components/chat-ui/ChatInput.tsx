@@ -24,6 +24,7 @@ import {
   ImageIcon,
   MicIcon,
   MoreIcon,
+  PlugIcon,
   PlusIcon,
   SendIcon,
   SparkleIcon,
@@ -53,6 +54,8 @@ export function ChatInput({
   onAttachmentsChange,
   knowledgeOpen,
   onToggleKnowledge,
+  mcpOpen,
+  onToggleMcp,
 }: {
   input: string;
   onInputChange: (value: string) => void;
@@ -71,6 +74,8 @@ export function ChatInput({
   onAttachmentsChange: (files: ImageAttachment[]) => void;
   knowledgeOpen: boolean;
   onToggleKnowledge: () => void;
+  mcpOpen: boolean;
+  onToggleMcp: () => void;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
@@ -274,6 +279,15 @@ export function ChatInput({
             className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#666] transition-colors hover:bg-[#f2f2f2] disabled:text-[#ccc]"
           >
             <ImageIcon />
+          </button>
+          <button
+            onClick={onToggleMcp}
+            title="第 6 期：挂载 / 卸载外部 MCP Server"
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-[#f2f2f2] ${
+              mcpOpen ? "bg-[#FBF3E2] text-[#8A6A22]" : "text-[#666]"
+            }`}
+          >
+            <PlugIcon />
           </button>
           <span className="mx-1 h-4 w-px shrink-0 bg-[#eaeaea]" />
           <ToolButton label="对话" icon={<ChatIcon />} trailing />

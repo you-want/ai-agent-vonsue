@@ -5,7 +5,8 @@ import {
 } from "../personas";
 import type { ToolCall } from "../tools";
 import { formatImageSize } from "../multimodal";
-import type { ChatMessage, ChatProvider, StreamEvent } from "./types";
+import type { ChatMessage, ChatProvider, StreamEvent, StreamOptions } from "./types";
+import { MCP_TOOL_PREFIX, parseRoutedName } from "../mcp/types";
 
 export interface MockProviderOptions {
   /** 第 2 期：按人设给出不同风格的模拟回答 */
@@ -34,7 +35,7 @@ export function createMockProvider(
   return {
     name: "mock",
 
-    async *streamChat(messages: ChatMessage[]): AsyncGenerator<StreamEvent> {
+    async *streamChat(messages: ChatMessage[], options?: StreamOptions): AsyncGenerator<StreamEvent> {
       // 找最近一条 tool 消息 —— 有的话说明 Agent 循环已经回填了工具结果
       const lastTool = [...messages]
         .reverse()
@@ -57,7 +58,8 @@ export function createMockProvider(
       }
 
       // 没有工具结果 → 模拟"模型判断要不要调工具"
-      const intended = detectTool(question);
+      // 第 6 期：如果挂载了 MCP 工具，优先按关键词匹配它们（真实模型会看描述自己判断）
+      const intended = detectTool(question, options?.tools ?? []);
       if (toolsOn && intended) {
         yield {
           type: "reasoning",
@@ -80,8 +82,31 @@ export function createMockProvider(
   };
 }
 
-/** 极简意图识别：只为了演示，不代表真实模型的判断能力 */
-function detectTool(question: string): { name: string; args: Record<string, unknown> } | null {
+/**
+ * 极简意图识别：只为了演示，不代表真实模型的判断能力。
+ * 第 6 期：先看挂载的 MCP 工具名/描述是否命中关键词，命中就优先调它，
+ * 这样无 Key 也能演示「外部工具 → 回填 → 作答」的完整链路。
+ */
+function detectTool(
+  question: string,
+  tools: NonNullable<StreamOptions["tools"]>
+): { name: string; args: Record<string, unknown> } | null {
+  for (const tool of tools) {
+    if (!tool.name.startsWith(MCP_TOOL_PREFIX)) continue;
+    const parsed = parseRoutedName(tool.name);
+    if (!parsed) continue;
+    const { toolName } = parsed;
+    if (/time|时间|几点|现在/.test(toolName) && /几点|时间|现在|日期/.test(question)) {
+      return { name: tool.name, args: {} };
+    }
+    if (/read_file|file|文件/.test(toolName) && /读|文件|打开|note/.test(question)) {
+      const filename = question.match(/([\w.-]+\.txt)/)?.[0] ?? "note.txt";
+      return { name: tool.name, args: { filename } };
+    }
+    if (/summarize_hint|提示|介绍/.test(toolName) && /mcp|工具|外部|介绍/.test(question)) {
+      return { name: tool.name, args: {} };
+    }
+  }
   const math = question.match(/([(]?\s*[0-9][0-9()+\-*/×÷.\s]*)/);
   if (math && /计算|算一下|等于多少|多少钱|多少|怎么算|[0-9]\s*[+\-*/×÷]/.test(question)) {
     const expr = math[1].trim().replace(/×/g, "*").replace(/÷/g, "/");

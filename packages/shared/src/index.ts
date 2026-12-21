@@ -83,3 +83,28 @@ export type {
 
 // 第 4 期：记忆与知识库（短期压缩 / 长期画像 / RAG）
 export * from "./memory";
+
+// 第 6 期：MCP 协议类型与纯逻辑（传输层在 web 服务端，Node-only）
+export {
+  MCP_PROTOCOL_VERSION,
+  MCP_TOOL_PREFIX,
+  makeRequest,
+  nextRpcId,
+  routeToolName,
+  parseRoutedName,
+  sanitizeName,
+  hasMcpInjection,
+  toToolParameters,
+} from "./mcp/types";
+export type {
+  JsonRpcRequest,
+  JsonRpcNotification,
+  JsonRpcResponse,
+  JsonRpcError,
+  McpInitializeResult,
+  McpToolDescriptor,
+  McpContentItem,
+  McpCallResult,
+  McpServerSummary,
+  McpRoutedTool,
+} from "./mcp/types";

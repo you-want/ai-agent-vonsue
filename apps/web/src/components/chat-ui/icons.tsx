@@ -151,3 +151,43 @@ export function SendIcon() {
     </SvgIcon>
   );
 }
+
+/** 识图开关：眼睛 */
+export function EyeIcon() {
+  return (
+    <SvgIcon size={15} strokeWidth={1.6}>
+      <path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12Z" />
+      <circle cx="12" cy="12" r="2.4" />
+    </SvgIcon>
+  );
+}
+
+/** 记忆开关：大脑 */
+export function BrainIcon() {
+  return (
+    <SvgIcon size={15} strokeWidth={1.5}>
+      <path d="M12 5.5a2.8 2.8 0 0 0-4.8-1.4A2.8 2.8 0 0 0 4.7 9a2.8 2.8 0 0 0 .2 4.3 2.8 2.8 0 0 0 4.1 4.2 2.7 2.7 0 0 0 3 1V5.5Z" />
+      <path d="M12 5.5a2.8 2.8 0 0 1 4.8-1.4A2.8 2.8 0 0 1 19.3 9a2.8 2.8 0 0 1-.2 4.3 2.8 2.8 0 0 1-4.1 4.2 2.7 2.7 0 0 1-3 1" />
+      <path d="M12 5.5V19" />
+    </SvgIcon>
+  );
+}
+
+/** 工具开关：扳手 */
+export function WrenchIcon() {
+  return (
+    <SvgIcon size={15} strokeWidth={1.6}>
+      <path d="M15.5 6.5a4.2 4.2 0 0 0-5.1 5.2L4.6 17.5 7 19.9l5.8-5.8a4.2 4.2 0 0 0 5.2-5.1l-2.7 2.7-2.5-2.5 2.7-2.7Z" />
+    </SvgIcon>
+  );
+}
+
+/** 技能入口：微光 */
+export function SparkleIcon() {
+  return (
+    <SvgIcon size={14} strokeWidth={1.5}>
+      <path d="m12 3 1.5 3.8L17.3 8.3l-3.8 1.5L12 13.6l-1.5-3.8-3.8-1.5 3.8-1.5L12 3Z" />
+      <path d="m18.5 14 .8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2Z" />
+    </SvgIcon>
+  );
+}

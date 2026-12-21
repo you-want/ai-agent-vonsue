@@ -15,15 +15,25 @@ import {
   type SpeechRecognitionLike,
 } from "../../lib/speech";
 import {
+  BrainIcon,
+  ChatIcon,
   ChevronDownIcon,
   CloseIcon,
+  EyeIcon,
+  FolderIcon,
   ImageIcon,
   MicIcon,
+  MoreIcon,
   PlusIcon,
   SendIcon,
+  SparkleIcon,
+  WrenchIcon,
 } from "./icons";
 import { SKILLS } from "./constants";
-import { ToolButton } from "./ui";
+import { ToggleChip, ToolButton } from "./ui";
+
+/** network 多为临时抖动，自动重试两次仍失败再报错；成本很低 */
+const SPEECH_MAX_RETRIES = 2;
 
 export function ChatInput({
   input,
@@ -64,12 +74,15 @@ export function ChatInput({
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const retryCountRef = useRef(0);
   const [listening, setListening] = useState(false);
   const [fileError, setFileError] = useState("");
   const [speechError, setSpeechError] = useState("");
 
   useEffect(() => {
     return () => {
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
       recognitionRef.current?.stop();
       stopSpeaking();
     };
@@ -86,18 +99,16 @@ export function ChatInput({
     }
   }
 
-  function toggleSpeech() {
-    if (listening) {
-      recognitionRef.current?.stop();
-      return;
-    }
+  function startSpeech() {
     if (!canUseSpeechInput()) {
-      setSpeechError("当前浏览器不支持语音输入，或页面不是 HTTPS / localhost。可以改用 Chrome 或 Edge。");
+      setSpeechError("当前浏览器不支持语音输入，或页面不是 HTTPS / localhost。建议换 Edge 或 Safari，也可以直接打字。");
+      setListening(false);
       return;
     }
     const recognition = createSpeechRecognition();
     if (!recognition) {
       setSpeechError("浏览器没有提供语音识别接口");
+      setListening(false);
       return;
     }
     recognition.lang = "zh-CN";
@@ -107,19 +118,50 @@ export function ChatInput({
       const transcript = event.results[0]?.[0]?.transcript?.trim();
       if (!transcript) return;
       onInputChange(input ? `${input} ${transcript}` : transcript);
+      retryCountRef.current = 0;
     };
     recognition.onerror = (event) => {
+      // network 多半是临时抖动：重试几次再放弃，用户几乎无感
+      if (event.error === "network" && retryCountRef.current < SPEECH_MAX_RETRIES) {
+        retryCountRef.current += 1;
+        // onend 随后会触发，别在这一轮把 listening 关掉，避免界面闪烁
+        recognitionRef.current = null;
+        retryTimerRef.current = setTimeout(() => {
+          retryTimerRef.current = null;
+          startSpeech();
+        }, 400 * retryCountRef.current);
+        return;
+      }
       setSpeechError(describeSpeechError(event.error));
       setListening(false);
+      recognitionRef.current = null;
     };
     recognition.onend = () => {
-      setListening(false);
-      recognitionRef.current = null;
+      // 重试场景下 recognitionRef 已被置空，不要覆盖新的一轮状态
+      if (recognitionRef.current === recognition) {
+        setListening(false);
+        recognitionRef.current = null;
+      }
     };
     recognitionRef.current = recognition;
     setSpeechError("");
     setListening(true);
     recognition.start();
+  }
+
+  function toggleSpeech() {
+    if (listening) {
+      if (retryTimerRef.current) {
+        clearTimeout(retryTimerRef.current);
+        retryTimerRef.current = null;
+      }
+      retryCountRef.current = 0;
+      recognitionRef.current?.stop();
+      setListening(false);
+      return;
+    }
+    retryCountRef.current = 0;
+    startSpeech();
   }
 
   const canSend = Boolean(input.trim()) || attachments.length > 0;
@@ -198,116 +240,117 @@ export function ChatInput({
       />
 
       {(fileError || speechError) && (
-        <p className="px-1 pb-1 text-[11px] text-[#B4553D]">
-          {fileError || speechError}
-        </p>
-      )}
-
-      <div className="flex items-center gap-1 text-[12px] text-[#555]">
-        <button
-          onClick={onToggleKnowledge}
-          title="第 4 期：管理知识库文档"
-          className={`flex h-7 w-7 items-center justify-center rounded-md hover:bg-[#f5f5f5] ${
-            knowledgeOpen ? "text-[#8A6A22]" : ""
-          }`}
-        >
-          <PlusIcon />
-        </button>
-        <button
-          onClick={() => fileRef.current?.click()}
-          disabled={!enableVision}
-          title={enableVision ? "第 5 期：添加图片（最多 3 张）" : "请先打开识图开关"}
-          className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-[#f5f5f5] disabled:text-[#ccc]"
-        >
-          <ImageIcon />
-        </button>
-        <ToolButton label="对话" trailing />
-        <ToolButton label="项目" trailing />
-        {SKILLS.map((skill) => (
-          <ToolButton
-            key={skill}
-            label={skill}
-            onClick={() => onInputChange(`帮我${skill}：`)}
-          />
-        ))}
-        <ToolButton label="更多技能" trailing />
-
-        <div className="ml-auto flex items-center gap-2">
-          <button
-            onClick={onToggleVision}
-            title="第 5 期：开关识图（关闭后图片不会发给模型）"
-            className={`flex items-center gap-1 rounded-md px-2 py-1 hover:bg-[#f5f5f5] ${
-              enableVision ? "text-[#8A6A22]" : "text-[#999]"
-            }`}
-          >
-            <span
-              className={`inline-block h-2 w-2 rounded-full ${
-                enableVision ? "bg-[#D9A441]" : "bg-[#ccc]"
-              }`}
-            />
-            识图{enableVision ? "开" : "关"}
-          </button>
-          <button
-            onClick={onToggleMemory}
-            title="第 4 期：开关记忆（历史摘要 / 用户画像 / 知识库检索）"
-            className={`flex items-center gap-1 rounded-md px-2 py-1 hover:bg-[#f5f5f5] ${
-              enableMemory ? "text-[#8A6A22]" : "text-[#999]"
-            }`}
-          >
-            <span
-              className={`inline-block h-2 w-2 rounded-full ${
-                enableMemory ? "bg-[#D9A441]" : "bg-[#ccc]"
-              }`}
-            />
-            记忆{enableMemory ? "开" : "关"}
-          </button>
-          <button
-            onClick={onToggleTools}
-            title="第 3 期：开关工具调用（关闭后望叙只能凭已有知识回答）"
-            className={`flex items-center gap-1 rounded-md px-2 py-1 hover:bg-[#f5f5f5] ${
-              enableTools ? "text-[#8A6A22]" : "text-[#999]"
-            }`}
-          >
-            <span
-              className={`inline-block h-2 w-2 rounded-full ${
-                enableTools ? "bg-[#D9A441]" : "bg-[#ccc]"
-              }`}
-            />
-            工具{enableTools ? "开" : "关"}
-          </button>
-          <button
-            onClick={onToggleThinking}
-            title="切换快速 / 深度思考模式"
-            className="flex items-center gap-1 rounded-md px-2 py-1 hover:bg-[#f5f5f5]"
-          >
-            {enableThinking ? "深度思考" : "快速"}
-            <ChevronDownIcon />
-          </button>
-          <button
-            onClick={toggleSpeech}
-            title={listening ? "停止语音输入" : "语音输入（Web Speech API）"}
-            className={`flex h-7 w-7 items-center justify-center rounded-md hover:bg-[#f5f5f5] ${
-              listening ? "bg-[#FBECE8] text-[#B4553D]" : ""
-            }`}
-          >
-            <MicIcon />
-          </button>
-          {thinking ? (
+        <div className="mb-1 flex items-start gap-2 px-1">
+          <p className="flex-1 text-[11px] leading-4 text-[#B4553D]">
+            {fileError || speechError}
+          </p>
+          {speechError && !fileError && (
             <button
-              onClick={onStop}
-              className="rounded-full bg-[#111] px-4 py-1.5 text-[12px] text-white"
+              onClick={toggleSpeech}
+              className="shrink-0 whitespace-nowrap rounded-full border border-[#e8d3c8] px-2.5 py-0.5 text-[11px] text-[#B4553D] transition-colors hover:bg-[#FBECE8]"
             >
-              停止
-            </button>
-          ) : (
-            <button
-              onClick={() => onSend(input)}
-              disabled={!canSend}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#111] text-white disabled:bg-[#e5e5e5]"
-            >
-              <SendIcon />
+              重试
             </button>
           )}
+        </div>
+      )}
+
+      {/* 底部工具条：技能行可横向滚动，能力开关与操作按钮固定在下方一行，互不挤占 */}
+      <div className="mt-1 border-t border-[#f2f2f2] pt-2">
+        <div className="no-scrollbar -mx-1 flex items-center gap-0.5 overflow-x-auto px-1 text-[12px] text-[#555]">
+          <button
+            onClick={onToggleKnowledge}
+            title="第 4 期：管理知识库文档"
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-[#f2f2f2] ${
+              knowledgeOpen ? "bg-[#FBF3E2] text-[#8A6A22]" : "text-[#666]"
+            }`}
+          >
+            <PlusIcon />
+          </button>
+          <button
+            onClick={() => fileRef.current?.click()}
+            disabled={!enableVision}
+            title={enableVision ? "第 5 期：添加图片（最多 3 张）" : "请先打开识图开关"}
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#666] transition-colors hover:bg-[#f2f2f2] disabled:text-[#ccc]"
+          >
+            <ImageIcon />
+          </button>
+          <span className="mx-1 h-4 w-px shrink-0 bg-[#eaeaea]" />
+          <ToolButton label="对话" icon={<ChatIcon />} trailing />
+          <ToolButton label="项目" icon={<FolderIcon />} trailing />
+          {SKILLS.map((skill) => (
+            <ToolButton
+              key={skill}
+              label={skill}
+              icon={<SparkleIcon />}
+              onClick={() => onInputChange(`帮我${skill}：`)}
+            />
+          ))}
+          <ToolButton label="更多技能" icon={<MoreIcon />} trailing />
+        </div>
+
+        <div className="mt-1.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <ToggleChip
+              icon={<EyeIcon />}
+              label={`识图${enableVision ? "开" : "关"}`}
+              active={enableVision}
+              onClick={onToggleVision}
+              title="第 5 期：关闭后图片不会发给模型"
+            />
+            <ToggleChip
+              icon={<BrainIcon />}
+              label={`记忆${enableMemory ? "开" : "关"}`}
+              active={enableMemory}
+              onClick={onToggleMemory}
+              title="第 4 期：历史摘要 / 用户画像 / 知识库检索"
+            />
+            <ToggleChip
+              icon={<WrenchIcon />}
+              label={`工具${enableTools ? "开" : "关"}`}
+              active={enableTools}
+              onClick={onToggleTools}
+              title="第 3 期：关闭后望叙只能凭已有知识回答"
+            />
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={onToggleThinking}
+              title="切换快速 / 深度思考模式"
+              className="flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-1.5 text-[12px] text-[#555] transition-colors hover:bg-[#f2f2f2]"
+            >
+              {enableThinking ? "深度思考" : "快速"}
+              <ChevronDownIcon />
+            </button>
+            <button
+              onClick={toggleSpeech}
+              title={listening ? "停止语音输入" : "语音输入（Web Speech API）"}
+              className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-[#f2f2f2] ${
+                listening ? "bg-[#FBECE8] text-[#B4553D]" : "text-[#555]"
+              }`}
+            >
+              <MicIcon />
+            </button>
+            {thinking ? (
+              <button
+                onClick={onStop}
+                className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#D9A441] px-3.5 text-[12px] font-medium text-white transition-colors hover:bg-[#c79536]"
+              >
+                <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-white" />
+                停止
+              </button>
+            ) : (
+              <button
+                onClick={() => onSend(input)}
+                disabled={!canSend}
+                title="发送"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#111] text-white transition-colors hover:bg-black disabled:bg-[#e5e5e5] disabled:hover:bg-[#e5e5e5]"
+              >
+                <SendIcon />
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

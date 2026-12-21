@@ -88,12 +88,43 @@ export function stopSpeaking(): void {
   speechWindow()?.speechSynthesis?.cancel();
 }
 
-/** 把浏览器给的识别错误码翻成人话 */
+/**
+ * 各家浏览器用的语音后端不同，国内可用性差别很大：
+ * - Chrome：走 Google 语音服务，国内基本连不上，必现 network 错误
+ * - Edge：走微软 Azure 服务，国内通常可用
+ * - Safari：走 Apple 服务，macOS/iOS 上通常可用
+ * 代码改不了浏览器用的是哪家服务，所以只能在提示里如实说清楚。
+ */
+export type SpeechBrowser = "edge" | "chrome" | "safari" | "other";
+
+export function getSpeechBrowser(): SpeechBrowser {
+  if (typeof navigator === "undefined") return "other";
+  const ua = navigator.userAgent;
+  if (/Edg\//i.test(ua) || /Edge\//i.test(ua) || /EdgA\//i.test(ua)) return "edge";
+  if (/Chrome\//i.test(ua) || /CriOS\//i.test(ua)) return "chrome";
+  if (/Safari\//i.test(ua)) return "safari";
+  return "other";
+}
+
+/** Chrome 用户提前给一句提醒，别等点了麦克风才发现连不上 */
+export function getSpeechBackendTip(): string {
+  const browser = getSpeechBrowser();
+  if (browser === "chrome") {
+    return "Chrome 的语音识别走 Google 服务，国内常连不上；建议换 Edge 或 Safari，也可以直接打字。";
+  }
+  return "";
+}
+
+/** 把浏览器给的识别错误码翻成人话；network 按浏览器给可操作的引导 */
 export function describeSpeechError(code: string): string {
   if (code === "not-allowed" || code === "service-not-allowed") {
     return "麦克风权限被拒绝，请在浏览器地址栏允许麦克风";
   }
   if (code === "no-speech") return "没听到声音，再试一次";
-  if (code === "network") return "语音识别服务连接失败";
+  if (code === "network") {
+    const tip = getSpeechBackendTip();
+    return tip || "语音识别服务暂时连不上，请检查网络后重试，也可以直接打字输入。";
+  }
+  if (code === "aborted") return "语音识别已取消";
   return `语音识别失败：${code}`;
 }

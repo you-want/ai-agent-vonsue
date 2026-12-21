@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "e2e:ep05": "node scripts/e2e-ep05.mjs"
+    "e2e:ep05": "node scripts/e2e-ep05.mjs",
+    "e2e:speech": "node scripts/e2e-speech.mjs"
   },
   "dependencies": {
     "@vonsue/shared": "workspace:*",

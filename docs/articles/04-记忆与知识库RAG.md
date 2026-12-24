@@ -340,5 +340,6 @@ HNSW 是一种近似近邻索引。它把向量组织成多层图结构，查询
 | 2 | 人设与提示词 | [让 AI 有性格，也有边界](02-人设与提示词.md) | `ep02-persona-prompt` |
 | 3 | 工具调用 | [让 AI 自己调用工具](03-工具调用与Agent循环.md) | `ep03-tool-use` |
 | 4 | 记忆与知识库 | 本文 | `ep04-memory-rag` |
+| 5 | 多模态 | [让 AI 看图，也让它听话](05-多模态.md) | `ep05-multimodal` |
 
 代码仓库：`github.com/you-want/ai-agent-vonsue`，每期代码与视频用 tag 一一对应。

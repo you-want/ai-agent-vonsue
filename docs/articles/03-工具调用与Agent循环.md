@@ -1,7 +1,7 @@
 # 从零手写一个 AI Agent（3）：让 AI 自己调用工具
 
 > 望叙系列第 3 期 · 配套代码 tag：`ep03-tool-use`
-> 这一期我把 Function Calling 协议、流式 `tool_calls` 分片归并、Agent 循环六步拆开写。这是四期里技术密度最高的一篇。
+> 这一期我把 Function Calling 协议、流式 `tool_calls` 分片归并、Agent 循环六步拆开写。这是前五期里技术密度最高的一篇。
 
 ![第 3 期封面](images/ep03-封面.png)
 
@@ -275,5 +275,6 @@ const result = streamText({
 | 2 | 人设与提示词 | [让 AI 有性格，也有边界](02-人设与提示词.md) | `ep02-persona-prompt` |
 | 3 | 工具调用 | 本文 | `ep03-tool-use` |
 | 4 | 记忆与知识库 | [让 AI 记住你，也记住你的资料](04-记忆与知识库RAG.md) | `ep04-memory-rag` |
+| 5 | 多模态 | [让 AI 看图，也让它听话](05-多模态.md) | `ep05-multimodal` |
 
 代码仓库：`github.com/you-want/ai-agent-vonsue`，每期代码与视频用 tag 一一对应。

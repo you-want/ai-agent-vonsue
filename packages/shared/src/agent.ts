@@ -26,7 +26,9 @@ import type {
   ChatProvider,
   StreamEvent,
   StreamOptions,
+  Usage,
 } from "./providers/types";
+import type { TraceRecorder } from "./observability";
 import {
   executeTool,
   MAX_AGENT_ROUNDS,
@@ -56,6 +58,10 @@ export interface RunAgentOptions extends StreamOptions {
   maxParallelTools?: number;
   /** 第 7 期：事件旁路回调，用于把子 Agent 的进度冒泡给外层流 */
   onEvent?: (event: StreamEvent) => void;
+  /** 第 8 期：可选 trace 录制器，不传则完全零开销 */
+  trace?: TraceRecorder;
+  /** 第 8 期：把本轮 Agent 的 span 挂到父 span 下（子 Agent 用它形成嵌套） */
+  parentSpanId?: string;
 }
 
 /**
@@ -75,6 +81,8 @@ export async function* runAgent(
     executeTool: execTool = executeTool,
     maxParallelTools = 4,
     onEvent,
+    trace,
+    parentSpanId,
   } = options;
 
   /** 每个事件先给旁路回调，再交给调用方；顺序完全一致 */
@@ -83,23 +91,45 @@ export async function* runAgent(
     return event;
   };
 
+  const agentSpan = trace?.span("agent.loop", "agent", {
+    maxRounds,
+    toolCount: tools.length,
+    parallel: maxParallelTools,
+  }, parentSpanId);
+  if (trace) trace.setModel(provider.name);
+
   // working 是本轮的会话副本：不修改调用方传进来的数组
   const working: ChatMessage[] = [...messages];
 
   for (let round = 1; round <= maxRounds; round++) {
-    if (signal?.aborted) return;
+    if (signal?.aborted) {
+      agentSpan?.end("error", { aborted: true });
+      return;
+    }
 
     let text = "";
+    let firstDelta = true;
+    let usage: Usage | undefined;
     const calls: ToolCall[] = [];
+    const modelSpan = trace?.span(
+      "model.round",
+      "model",
+      { round, provider: provider.name, messages: working.length },
+      agentSpan?.id
+    );
 
     // ---- 1) 模型这一轮说了什么 ----
     for await (const event of provider.streamChat(working, {
       signal,
       enableThinking,
-      tools: round === 1 ? tools : tools, // 回填后仍带工具，允许连续调用
+      tools, // 回填后仍带工具，允许连续调用
     })) {
       switch (event.type) {
         case "delta":
+          if (firstDelta && trace) {
+            firstDelta = false;
+            trace.markTTFT(Math.max(0, Date.now() - trace.trace.startedAt));
+          }
           text += event.text;
           yield emit(event);
           break;
@@ -109,26 +139,37 @@ export async function* runAgent(
           yield emit(event);
           break;
         case "error":
+          modelSpan?.end("error", { round }, event.message);
+          agentSpan?.end("error", { round }, event.message);
           yield emit(event);
           return;
         case "done":
           // 最后一轮才把 done 交给前端；中间轮次只是"模型这一轮说完了"
+          if (event.usage) usage = event.usage;
           break;
       }
     }
 
+    modelSpan?.end("ok", {
+      round,
+      textChars: text.length,
+      toolCalls: calls.length,
+      promptTokens: usage?.promptTokens ?? 0,
+      completionTokens: usage?.completionTokens ?? 0,
+    });
+
     // ---- 2) 没有工具调用 = 任务完成 ----
     if (calls.length === 0) {
+      agentSpan?.end("ok", { rounds: round });
       yield emit({ type: "done" });
       return;
     }
 
     // ---- 3) 达到上限：把已执行的调用截断，避免无限循环 ----
     if (round === maxRounds) {
-      yield emit({
-        type: "error",
-        message: `已连续调用 ${maxRounds} 轮工具仍未完成任务，为防止无限循环已停止。`,
-      });
+      const message = `已连续调用 ${maxRounds} 轮工具仍未完成任务，为防止无限循环已停止。`;
+      agentSpan?.end("error", { rounds: round }, message);
+      yield emit({ type: "error", message });
       yield emit({ type: "done" });
       return;
     }
@@ -150,8 +191,25 @@ export async function* runAgent(
       const batch = calls.slice(i, i + batchSize);
       const batchResults = await Promise.all(
         batch.map(async (call) => {
-          await new Promise((resolve) => setTimeout(resolve, 120)); // 让前端看得到调用过程
-          return execTool(call);
+          const toolSpan = trace?.span(
+            `tool.${call.name}`,
+            "tool",
+            { tool: call.name, callId: call.id, round, parallel: batch.length > 1 },
+            agentSpan?.id
+          );
+          try {
+            await new Promise((resolve) => setTimeout(resolve, 120)); // 让前端看得到调用过程
+            const result = await execTool(call);
+            toolSpan?.end(result.ok === false ? "error" : "ok", {
+              ok: result.ok !== false,
+              resultChars: result.content.length,
+            });
+            return result;
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            toolSpan?.end("error", { ok: false }, message);
+            throw error;
+          }
         })
       );
       batchResults.forEach((result, offset) => {
@@ -160,7 +218,10 @@ export async function* runAgent(
     }
 
     for (const result of results) {
-      if (signal?.aborted) return;
+      if (signal?.aborted) {
+        agentSpan?.end("error", { aborted: true });
+        return;
+      }
       yield emit({ type: "tool_result", result });
       working.push({
         role: "tool",
@@ -172,4 +233,6 @@ export async function* runAgent(
 
     // ---- 6) 回到步骤 1，让模型看着结果继续推理 ----
   }
+
+  agentSpan?.end("ok", { rounds: maxRounds });
 }

@@ -29,7 +29,7 @@
 - [x] **第 5 期**：多模态 —— 图片上传与识图开关、Web Speech 语音输入与朗读
 - [x] **第 6 期**：MCP —— 挂载外部 Server、工具发现与调用、stdio / HTTP 传输、安全边界
 - [x] **第 7 期**：多 Agent 编排 —— 主 Agent 拆任务给子 Agent 并行执行、上下文隔离与成本护栏
-- [ ] 第 8 期：可观测与评测
+- [x] **第 8 期**：可观测与评测 —— Trace 瀑布图、TTFT / token 成本、脱敏与隔离、10 条回归评测基线
 - [ ] 第 9 期：工程化落地（登录 / 多用户 / PWA / 桌面端）
 
 ## 仓库结构
@@ -185,6 +185,16 @@ POLYLLM_BASE_URL=https://ark.cn-beijing.volces.com/api/v3
 **五道护栏**：上下文隔离（子 Agent 不继承主会话）、工具白名单与防递归（`delegate_task` 不在子 Agent 工具里）、任务总数上限、并发闸门、轮数/超时/结果长度上限，单个子 Agent 失败不影响其他。
 
 **怎么体验**：打开输入栏的「协作」开关，问「帮我拆解并对比一下 Agent 和聊天机器人的区别」，会看到两个子 Agent 并行派发的卡片。mock 只模拟「模型怎么拆任务」，子 Agent 的工具执行走的是真实内置工具链路。E2E 验证见 `apps/web/scripts/e2e-ep07.mjs`（32 条断言）。
+
+### 第 8 期：可观测与评测，让每一步都看得见
+
+前七期叠出了完整能力，第 8 期补上「看得见、算得清、改不坏」。核心代码在 `packages/shared/src/observability/`（Trace / Span 模型、脱敏、指标汇总、进程内存储）与 `packages/shared/src/eval/`（用例执行器）。
+
+**采集与量化**：`runAgent()` 加可选 `trace` 参数，给模型轮次、工具调用、记忆/RAG 与子 Agent 派发埋 span，用 `parentId` 串成树；从 span 汇总 TTFT、总耗时、轮数、工具失败数、子 Agent 数、token 与估算人民币成本。响应头带 `X-Vonsue-Trace-Id`，SSE 实时推 `trace` 事件，`/api/traces` 支持列表与详情回看；前端波形按钮打开 TracePanel 瀑布图。
+
+**安全边界**：span 写入前统一脱敏（丢弃 `apiKey` / `systemPrompt` / `dataUrl` 等敏感键，文本值打码密钥、邮箱、手机号、图片 base64）；trace 只在进程内存保留 200 条 / 30 分钟，按 `userId` 严格隔离。
+
+**回归评测**：10 条用例写在 `docs/eval/cases.json`，`pnpm --filter @vonsue/web eval:ep08` 复用真实 `runAgent` + 工具执行器 + 派发器跑一遍，与 `docs/eval/baseline.json` 对比通过率、行为漂移和回归；第 7 期抓到的「analyst 越权调用 search_knowledge」已固化成 trace 树断言。E2E 见 `apps/web/scripts/e2e-ep08.mjs`（19 条断言）。
 
 ## 技术栈
 

@@ -13,7 +13,9 @@ import {
   type ChatSession,
   type CitationView,
   type ImageAttachment,
+  type Span,
   type StreamEvent,
+  type TraceMetrics,
 } from "@vonsue/shared";
 import { Sidebar } from "./chat-ui/Sidebar";
 import { PersonaSelector } from "./chat-ui/PersonaSelector";
@@ -22,6 +24,7 @@ import { MessageList } from "./chat-ui/MessageList";
 import { ChatInput } from "./chat-ui/ChatInput";
 import { KnowledgePanel, CitationList } from "./chat-ui/KnowledgePanel";
 import { McpPanel } from "./chat-ui/McpPanel";
+import { TracePanel } from "./chat-ui/TracePanel";
 import type { ChatMode } from "./chat-ui/constants";
 
 export default function ChatUI() {
@@ -41,6 +44,11 @@ export default function ChatUI() {
   const [personaOpen, setPersonaOpen] = useState(false);
   const [knowledgeOpen, setKnowledgeOpen] = useState(false);
   const [mcpOpen, setMcpOpen] = useState(false);
+  // 第 8 期：实时 trace 瀑布图数据
+  const [traceOpen, setTraceOpen] = useState(false);
+  const [traceId, setTraceId] = useState("");
+  const [traceSpans, setTraceSpans] = useState<Span[]>([]);
+  const [traceMetrics, setTraceMetrics] = useState<TraceMetrics | undefined>();
   const [guardNotice, setGuardNotice] = useState(false);
   // 第 4 期：userId 是记忆隔离键，存在 localStorage（这一期还没登录系统）
   const [userId, setUserId] = useState("");
@@ -208,6 +216,9 @@ export default function ChatUI() {
 
       // 服务端把「是否命中提示词注入检测」放在响应头里
       setGuardNotice(response.headers.get("X-Prompt-Guard") === "1");
+      setTraceId(response.headers.get("X-Vonsue-Trace-Id") ?? "");
+      setTraceSpans([]);
+      setTraceMetrics(undefined);
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
@@ -348,6 +359,16 @@ export default function ChatUI() {
             if (event.profileUsed) parts.push("用户画像");
             if (event.chunksUsed > 0) parts.push(`知识库 ${event.chunksUsed} 条`);
             setMemoryNotice(parts.length > 0 ? `本轮已注入：${parts.join(" · ")}` : "本轮未命中记忆");
+          } else if (event.type === "trace") {
+            // 第 8 期：span 结束即追加到瀑布图，按 id 去重
+            setTraceSpans((prev) =>
+              prev.some((span) => span.id === event.span.id)
+                ? prev
+                : [...prev, event.span]
+            );
+          } else if (event.type === "trace_summary") {
+            setTraceId(event.traceId);
+            setTraceMetrics(event.metrics);
           } else if (event.type === "error") {
             updateActiveMessages((messages) =>
               messages.map((message) =>
@@ -444,6 +465,14 @@ export default function ChatUI() {
               onClose={() => setMcpOpen(false)}
               userId={userId}
             />
+            <TracePanel
+              open={traceOpen}
+              onClose={() => setTraceOpen(false)}
+              userId={userId}
+              currentTraceId={traceId}
+              currentSpans={traceSpans}
+              currentMetrics={traceMetrics}
+            />
             <PersonaSelector
               currentPersonaId={currentPersonaId}
               currentPreset={currentPreset}
@@ -496,6 +525,8 @@ export default function ChatUI() {
               onToggleKnowledge={() => setKnowledgeOpen((value) => !value)}
               mcpOpen={mcpOpen}
               onToggleMcp={() => setMcpOpen((value) => !value)}
+              traceOpen={traceOpen}
+              onToggleTrace={() => setTraceOpen((value) => !value)}
             />
 
             <p className="mt-2 text-center text-[10px] text-[#bbb]">

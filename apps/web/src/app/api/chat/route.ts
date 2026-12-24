@@ -23,12 +23,14 @@ import {
   DELEGATE_TOOL,
   createDelegatingExecutor,
   type ChatMessage,
+  type Span,
   type StreamEvent,
 } from "@vonsue/shared";
 import { getMemoryStore as loadStore, getEmbedder as loadEmbedder, persistMemory } from "../../../lib/server-memory";
 import { validateChatAttachments } from "../../../lib/multimodal";
 import { getClients } from "../../../lib/mcp/store";
 import { collectMcpTools, createCompositeExecutor } from "../../../lib/mcp/servers";
+import { getTraceStore } from "../../../lib/trace-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -149,7 +151,25 @@ export async function POST(request: Request) {
   let profileUsed = false;
   let workingMessages: ChatMessage[] = [...cleaned];
 
+  // 第 8 期：一条请求一条 trace，先起好录制器，后面各阶段都往里挂 span
+  const recorder = getTraceStore().start({
+    userId: userId || "anonymous",
+    sessionId,
+  });
+  // SSE 流还没建立时（如记忆准备阶段）先缓存已经结束的 span，开流后补发
+  const bufferedSpans: Span[] = [];
+  let emitSpan: ((span: Span) => void) | undefined;
+  recorder.onSpan = (span) => {
+    if (emitSpan) emitSpan(span);
+    else bufferedSpans.push(span);
+  };
+
   if (memoryOn && (sessionId || userId)) {
+    const memorySpan = recorder.span("memory.prepare", "memory", {
+      memoryOn,
+      hasSession: Boolean(sessionId),
+      hasUser: Boolean(userId),
+    });
     try {
       const store = await loadStore();
       const summary = sessionId ? store.getSummary(sessionId) : undefined;
@@ -159,7 +179,11 @@ export async function POST(request: Request) {
       if (shouldCompact(workingMessages)) {
         const { toSummarize, recent } = splitForCompaction(workingMessages);
         if (toSummarize.length > 0) {
+          const compactSpan = recorder.span("memory.compact", "memory", {
+            messages: toSummarize.length,
+          }, memorySpan.id);
           const text = await summarizeConversation(provider, toSummarize);
+          compactSpan.end("ok", { summaryChars: text.length });
           const fresh = {
             sessionId: sessionId || "anonymous",
             text,
@@ -184,9 +208,13 @@ export async function POST(request: Request) {
       // 4b) RAG：用最新用户问题检索知识库
       const lastUser = [...workingMessages].reverse().find((m) => m.role === "user");
       if (lastUser && store.getChunks().length > 0) {
+        const ragSpan = recorder.span("rag.search", "rag", {
+          chunks: store.getChunks().length,
+        }, memorySpan.id);
         const hits = await searchChunks(lastUser.content, store.getChunks(), loadEmbedder(), {
           topK: 3,
         });
+        ragSpan.end("ok", { hits: hits.length });
         citations = toCitationViews(hits);
         referenceSection = buildReferenceSystemSection(hits);
       }
@@ -196,14 +224,23 @@ export async function POST(request: Request) {
       // 生产环境建议先用规则/小模型粗筛，只在疑似含画像信息时才调用。
       // 写盘是异步的，不阻塞 SSE 首字。
       if (userId && lastUser) {
+        const profileSpan = recorder.span("memory.profile", "memory", {}, memorySpan.id);
         const facts = await extractProfile(provider, lastUser.content);
+        profileSpan.end("ok", { facts: Object.keys(facts).length });
         if (Object.keys(facts).length > 0) {
           store.updateProfile(userId, facts);
         }
         void persistMemory(store);
       }
+      memorySpan.end("ok", {
+        summaryUsed,
+        profileUsed,
+        citations: citations.length,
+      });
     } catch (error) {
       // 记忆库失败不能拖垮对话：记在响应头里，回答照常进行
+      const message = error instanceof Error ? error.message : String(error);
+      memorySpan.end("error", {}, message);
       console.error("[memory] 加载失败", error);
     }
   }
@@ -241,6 +278,9 @@ export async function POST(request: Request) {
       const send = (event: unknown) => {
         controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
       };
+      emitSpan = (span) => send({ type: "trace", traceId: recorder.id, span });
+      for (const span of bufferedSpans) emitSpan(span);
+      bufferedSpans.length = 0;
 
       // 第 7 期：在基础执行器上挂子 Agent 派发器；默认关闭时完全等价第 6 期
       const executeToolForRequest = delegationOn
@@ -249,6 +289,7 @@ export async function POST(request: Request) {
             baseTools,
             baseExecutor: compositeExecutor,
             signal: request.signal,
+            trace: recorder,
             onEvent: (event: StreamEvent) => {
               if (event.type === "subagent_start" || event.type === "subagent_done") {
                 send(event);
@@ -277,6 +318,7 @@ export async function POST(request: Request) {
           enableThinking: body.enableThinking,
           executeTool: executeToolForRequest,
           maxParallelTools: delegationOn ? 4 : 1,
+          trace: recorder,
         })) {
           send(event);
         }
@@ -285,6 +327,9 @@ export async function POST(request: Request) {
           error instanceof Error ? error.message : "模型调用失败，请稍后再试";
         send({ type: "error", message });
       } finally {
+        const trace = recorder.finish();
+        send({ type: "trace_summary", traceId: trace.id, metrics: trace.metrics });
+        emitSpan = undefined;
         controller.close();
       }
     },
@@ -306,6 +351,7 @@ export async function POST(request: Request) {
       "X-Vonsue-Images": String(imageCount),
       "X-Vonsue-Mcp-Tools": String(mcpTools.length),
       "X-Vonsue-Delegation": delegationOn ? "on" : "off",
+      "X-Vonsue-Trace-Id": recorder.id,
     },
   });
 }

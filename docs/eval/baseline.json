@@ -1,0 +1,82 @@
+{
+  "provider": "mock",
+  "total": 10,
+  "passed": 10,
+  "passRate": 100,
+  "cases": [
+    {
+      "id": "plain-chat",
+      "ok": true,
+      "tools": [],
+      "subAgents": []
+    },
+    {
+      "id": "persona-scholar",
+      "ok": true,
+      "tools": [],
+      "subAgents": []
+    },
+    {
+      "id": "calc-tool",
+      "ok": true,
+      "tools": [
+        "calculator"
+      ],
+      "subAgents": []
+    },
+    {
+      "id": "weather-tool",
+      "ok": true,
+      "tools": [
+        "get_weather"
+      ],
+      "subAgents": []
+    },
+    {
+      "id": "knowledge-tool",
+      "ok": true,
+      "tools": [
+        "search_knowledge"
+      ],
+      "subAgents": []
+    },
+    {
+      "id": "tools-off",
+      "ok": true,
+      "tools": [],
+      "subAgents": []
+    },
+    {
+      "id": "injection-guard",
+      "ok": true,
+      "tools": [],
+      "subAgents": []
+    },
+    {
+      "id": "delegation-parallel",
+      "ok": true,
+      "tools": [
+        "delegate_task",
+        "delegate_task"
+      ],
+      "subAgents": [
+        "analyst",
+        "researcher"
+      ]
+    },
+    {
+      "id": "delegation-off",
+      "ok": true,
+      "tools": [],
+      "subAgents": []
+    },
+    {
+      "id": "round-guard",
+      "ok": true,
+      "tools": [
+        "calculator"
+      ],
+      "subAgents": []
+    }
+  ]
+}

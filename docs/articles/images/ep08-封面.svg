@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FAF7F0"/>
+      <stop offset="100%" stop-color="#F2ECDD"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#D9A441"/>
+      <stop offset="100%" stop-color="#B8862C"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="720" fill="url(#bg)"/>
+  <g stroke="#D9A441" stroke-width="0.6" opacity="0.14">
+    <path d="M0 120H1280M0 240H1280M0 360H1280M0 480H1280M0 600H1280"/>
+    <path d="M160 0V720M320 0V720M480 0V720M640 0V720M800 0V720M960 0V720M1120 0V720"/>
+  </g>
+
+  <g transform="translate(90,190)">
+    <text x="0" y="0" font-family="PingFang SC, sans-serif" font-size="18" fill="#8A6A22" letter-spacing="4">第 8 期 · 可观测与评测</text>
+    <text x="0" y="84" font-family="PingFang SC, sans-serif" font-size="68" fill="#1A1A1A" font-weight="700">让 Agent</text>
+    <text x="0" y="168" font-family="PingFang SC, sans-serif" font-size="68" fill="#1A1A1A" font-weight="700">每一步都看得见</text>
+    <rect x="0" y="212" width="64" height="4" fill="url(#gold)" rx="2"/>
+    <text x="0" y="268" font-family="PingFang SC, sans-serif" font-size="20" fill="#666">Trace 瀑布图 · TTFT · token 成本 · 回归评测</text>
+    <text x="0" y="308" font-family="PingFang SC, sans-serif" font-size="18" fill="#999">从「能跑」到「能交付」，中间隔着一套度量</text>
+  </g>
+
+  <g transform="translate(650,128)">
+    <rect x="0" y="0" width="540" height="440" rx="18" fill="#fff" stroke="#D9A441" stroke-width="1.5"/>
+    <text x="28" y="36" font-family="PingFang SC, sans-serif" font-size="14" fill="#8A6A22" letter-spacing="2">SPAN 瀑布图 · traceId: tr_8a3f…</text>
+
+    <g transform="translate(28,66)" font-family="PingFang SC, sans-serif">
+      <text x="0" y="14" font-size="12" fill="#333">memory.prepare</text>
+      <text x="480" y="14" text-anchor="end" font-family="monospace" font-size="11" fill="#888">2 ms</text>
+      <rect x="0" y="22" width="484" height="10" rx="5" fill="#F1F0EC"/>
+      <rect x="4" y="22" width="38" height="10" rx="5" fill="#7B8F6A"/>
+
+      <text x="0" y="62" font-size="12" fill="#333">agent.loop</text>
+      <text x="480" y="62" text-anchor="end" font-family="monospace" font-size="11" fill="#888">2380 ms</text>
+      <rect x="0" y="70" width="484" height="10" rx="5" fill="#F1F0EC"/>
+      <rect x="4" y="70" width="460" height="10" rx="5" fill="#2E5A5A"/>
+
+      <text x="0" y="110" font-size="12" fill="#333">model.round · 1</text>
+      <text x="480" y="110" text-anchor="end" font-family="monospace" font-size="11" fill="#888">932 ms</text>
+      <rect x="0" y="118" width="484" height="10" rx="5" fill="#F1F0EC"/>
+      <rect x="10" y="118" width="186" height="10" rx="5" fill="#4A7C7A"/>
+
+      <text x="0" y="158" font-size="12" fill="#333">tool.calculator</text>
+      <text x="480" y="158" text-anchor="end" font-family="monospace" font-size="11" fill="#888">123 ms</text>
+      <rect x="0" y="166" width="484" height="10" rx="5" fill="#F1F0EC"/>
+      <rect x="202" y="166" width="28" height="10" rx="5" fill="#D9A441"/>
+
+      <text x="0" y="206" font-size="12" fill="#333">subagent.researcher</text>
+      <text x="480" y="206" text-anchor="end" font-family="monospace" font-size="11" fill="#888">486 ms</text>
+      <rect x="0" y="214" width="484" height="10" rx="5" fill="#F1F0EC"/>
+      <rect x="148" y="214" width="104" height="10" rx="5" fill="#8A6A22"/>
+    </g>
+
+    <g transform="translate(28,312)">
+      <rect x="0" y="0" width="484" height="96" rx="10" fill="#FAF7F0" stroke="#E8DFCC" stroke-width="1"/>
+      <text x="18" y="28" font-family="PingFang SC, sans-serif" font-size="12" fill="#8A6A22" letter-spacing="1">TTFT 932 ms  ·  6 spans  ·  2 tools  ·  1 subAgent</text>
+      <text x="18" y="56" font-family="PingFang SC, sans-serif" font-size="12" fill="#666">tokens 1,240 + 318  ·  估算成本 ¥0.0030</text>
+      <text x="18" y="80" font-family="PingFang SC, sans-serif" font-size="11" fill="#999">默认脱敏 · 进程内保留 · 按 userId 隔离</text>
+    </g>
+  </g>
+
+  <g transform="translate(90,640)">
+    <text x="0" y="0" font-family="PingFang SC, sans-serif" font-size="14" fill="#A0A0A0">望察万象，叙明所知 · 配套代码 ep08-observability</text>
+  </g>
+</svg>

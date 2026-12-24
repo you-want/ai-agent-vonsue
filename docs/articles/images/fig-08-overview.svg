@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="680" viewBox="0 0 1200 680">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#D9A441"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="680" fill="#FAF7F0"/>
+  <g stroke="#D9A441" stroke-width="0.5" opacity="0.12">
+    <path d="M0 100H1200M0 200H1200M0 300H1200M0 400H1200M0 500H1200M0 600H1200"/>
+    <path d="M150 0V680M300 0V680M450 0V680M600 0V680M750 0V680M900 0V680M1050 0V680"/>
+  </g>
+
+  <text x="60" y="62" font-family="PingFang SC, sans-serif" font-size="30" fill="#1A1A1A" font-weight="700">第 8 期：从「能跑」到「能交付」</text>
+  <rect x="60" y="80" width="64" height="4" fill="#D9A441" rx="2"/>
+
+  <g transform="translate(60,120)">
+    <rect x="0" y="0" width="1080" height="74" rx="12" fill="#fff" stroke="#2E5A5A" stroke-width="1.5"/>
+    <text x="24" y="30" font-family="PingFang SC, sans-serif" font-size="18" fill="#2E5A5A" font-weight="600">第 1～7 期攒起来的 Agent 循环</text>
+    <text x="24" y="56" font-family="PingFang SC, sans-serif" font-size="13" fill="#888">SSE · 人设 · 工具 · 记忆与 RAG · 多模态 · MCP · 多 Agent 编排</text>
+    <text x="1056" y="42" text-anchor="end" font-family="PingFang SC, sans-serif" font-size="13" fill="#A9761B">看得见吗？花多少？会退化吗？</text>
+  </g>
+
+  <line x1="600" y1="194" x2="600" y2="226" stroke="#D9A441" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <g transform="translate(60,238)" font-family="PingFang SC, sans-serif">
+    <rect x="0" y="0" width="340" height="212" rx="14" fill="#fff" stroke="#2E5A5A" stroke-width="1.5"/>
+    <rect x="0" y="0" width="340" height="44" rx="14" fill="#EFF4F3"/>
+    <text x="20" y="29" font-size="16" fill="#2E5A5A" font-weight="600">1 · 采集 Trace</text>
+    <text x="20" y="78" font-size="13" fill="#444">· 手写 Trace / Span 树（parentId 串联）</text>
+    <text x="20" y="108" font-size="13" fill="#444">· 模型、工具、记忆、RAG、子 Agent 全埋点</text>
+    <text x="20" y="138" font-size="13" fill="#444">· SSE 实时推送 + /api/traces 回看</text>
+    <text x="20" y="168" font-size="13" fill="#444">· 默认脱敏、环形缓冲、userId 隔离</text>
+    <text x="20" y="194" font-size="11" fill="#999">解决「到底发生了什么」</text>
+
+    <rect x="370" y="0" width="340" height="212" rx="14" fill="#fff" stroke="#2E5A5A" stroke-width="1.5"/>
+    <rect x="370" y="0" width="340" height="44" rx="14" fill="#EFF4F3"/>
+    <text x="390" y="29" font-size="16" fill="#2E5A5A" font-weight="600">2 · 量化指标</text>
+    <text x="390" y="78" font-size="13" fill="#444">· 首字延迟 TTFT、总耗时、Agent 轮数</text>
+    <text x="390" y="108" font-size="13" fill="#444">· 工具调用次数与失败率、子 Agent 数</text>
+    <text x="390" y="138" font-size="13" fill="#444">· prompt / completion tokens</text>
+    <text x="390" y="168" font-size="13" fill="#444">· 按模型定价估算人民币成本</text>
+    <text x="390" y="194" font-size="11" fill="#999">解决「代价有多大」</text>
+
+    <rect x="740" y="0" width="340" height="212" rx="14" fill="#fff" stroke="#D9A441" stroke-width="1.5"/>
+    <rect x="740" y="0" width="340" height="44" rx="14" fill="#FBF3E2"/>
+    <text x="760" y="29" font-size="16" fill="#8A6A22" font-weight="600">3 · 回归评测</text>
+    <text x="760" y="78" font-size="13" fill="#444">· JSONL 用例集：10 条覆盖七期能力</text>
+    <text x="760" y="108" font-size="13" fill="#444">· 复用 runAgent 而非只测模型输出</text>
+    <text x="760" y="138" font-size="13" fill="#444">· 从 trace 树校验子 Agent 白名单</text>
+    <text x="760" y="168" font-size="13" fill="#444">· baseline.json 对比回归与行为漂移</text>
+    <text x="760" y="194" font-size="11" fill="#999">解决「改完有没有改坏」</text>
+  </g>
+
+  <line x1="230" y1="450" x2="230" y2="486" stroke="#D9A441" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="600" y1="450" x2="600" y2="486" stroke="#D9A441" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="970" y1="450" x2="970" y2="486" stroke="#D9A441" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <g transform="translate(60,498)">
+    <rect x="0" y="0" width="1080" height="108" rx="14" fill="#fff" stroke="#E5DED0" stroke-width="1.2"/>
+    <text x="28" y="36" font-family="PingFang SC, sans-serif" font-size="17" fill="#1A1A1A" font-weight="600">改动闭环</text>
+    <text x="28" y="68" font-family="PingFang SC, sans-serif" font-size="14" fill="#666">改 Prompt / 换模型 / 调护栏  →  pnpm --filter @vonsue/web eval:ep08  →  通过率、延迟、成本、行为漂移一目了然</text>
+    <text x="28" y="92" font-family="PingFang SC, sans-serif" font-size="12" fill="#999">不引入 OpenTelemetry、不接外部 APM：先手写最小闭环，再谈框架。</text>
+  </g>
+</svg>

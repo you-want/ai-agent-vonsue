@@ -126,3 +126,43 @@ export type {
   DelegationLimits,
   DelegationOptions,
 } from "./orchestration";
+
+// 第 8 期：可观测与评测（Trace / Span / 指标 / 脱敏）
+export {
+  createTraceStore,
+  emptyMetrics,
+  redactText,
+  redactAttributes,
+  redactError,
+  estimateCostCNY,
+  getModelPrice,
+  summarizeSpans,
+  formatMs,
+  formatCostCNY,
+  DEFAULT_MODEL_PRICE,
+  MODEL_PRICES,
+} from "./observability";
+export type {
+  Span,
+  SpanKind,
+  SpanStatus,
+  SpanAttributes,
+  SpanAttributeValue,
+  SpanHandle,
+  Trace,
+  TraceMetrics,
+  TraceSummary,
+  TraceRecorder,
+  TraceStore,
+  TraceStoreOptions,
+  ModelPrice,
+} from "./observability";
+
+// 第 8 期：回归评测（用例集 / 执行器 / 报告）
+export { runEvalSuite } from "./eval";
+export type {
+  EvalCase,
+  EvalResult,
+  EvalReport,
+  EvalRunnerOptions,
+} from "./eval";

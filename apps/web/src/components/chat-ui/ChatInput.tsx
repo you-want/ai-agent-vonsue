@@ -15,6 +15,7 @@ import {
   type SpeechRecognitionLike,
 } from "../../lib/speech";
 import {
+  ActivityIcon,
   BrainIcon,
   BranchIcon,
   ChatIcon,
@@ -59,6 +60,8 @@ export function ChatInput({
   onToggleKnowledge,
   mcpOpen,
   onToggleMcp,
+  traceOpen,
+  onToggleTrace,
 }: {
   input: string;
   onInputChange: (value: string) => void;
@@ -81,6 +84,8 @@ export function ChatInput({
   onToggleKnowledge: () => void;
   mcpOpen: boolean;
   onToggleMcp: () => void;
+  traceOpen: boolean;
+  onToggleTrace: () => void;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
@@ -293,6 +298,15 @@ export function ChatInput({
             }`}
           >
             <PlugIcon />
+          </button>
+          <button
+            onClick={onToggleTrace}
+            title="第 8 期：查看 Trace 瀑布图与 token 成本"
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-[#f2f2f2] ${
+              traceOpen ? "bg-[#FBF3E2] text-[#8A6A22]" : "text-[#666]"
+            }`}
+          >
+            <ActivityIcon />
           </button>
           <span className="mx-1 h-4 w-px shrink-0 bg-[#eaeaea]" />
           <ToolButton label="对话" icon={<ChatIcon />} trailing />

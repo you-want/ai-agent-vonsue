@@ -11,6 +11,7 @@
  *  3. 成本护栏：任务总数 / 并发数 / 子 Agent 轮数 / 超时 / 结果长度全有上限
  */
 import { runAgent, type AgentToolExecutor } from "../agent";
+import type { TraceRecorder } from "../observability";
 import type { ChatProvider, StreamEvent } from "../providers/types";
 import type { ToolCall, ToolDefinition, ToolResult } from "../tools";
 import { buildSubAgentSystemPrompt, getSubAgentRole } from "./roles";
@@ -71,6 +72,9 @@ export interface DelegationOptions {
   onEvent?: (event: StreamEvent) => void;
   signal?: AbortSignal;
   limits?: Partial<DelegationLimits>;
+  /** 第 8 期：把子 Agent 的 span 挂进主链路时间轴 */
+  trace?: TraceRecorder;
+  parentSpanId?: string;
 }
 
 interface TaskView {
@@ -176,8 +180,15 @@ export function createDelegatingExecutor(
     };
     options.onEvent?.({ type: "subagent_start", task: start });
 
+    const queuedAt = Date.now();
     await semaphore.acquire();
     const startedAt = Date.now();
+    const subSpan = options.trace?.span(
+      `subagent.${role.id}`,
+      "subagent",
+      { role: role.id, parallel, goal, queuedMs: startedAt - queuedAt },
+      options.parentSpanId
+    );
 
     // 子 Agent 的工具白名单：只放行角色允许的工具；delegate_task 永远不在其中。
     const allowed = new Set(role.allowedTools);
@@ -206,6 +217,8 @@ export function createDelegatingExecutor(
         maxParallelTools: 2,
         signal: subSignal,
         executeTool: options.baseExecutor, // 关键：不含派发器，杜绝无限套娃
+        trace: options.trace,
+        parentSpanId: subSpan?.id, // 子 Agent 的 model/tool span 嵌在 subagent span 下
       })) {
         if (event.type === "delta") output += event.text;
         else if (event.type === "tool_result") toolsUsed.push(event.result.name);
@@ -220,6 +233,11 @@ export function createDelegatingExecutor(
     const elapsedMs = Date.now() - startedAt;
     output = output.trim().slice(0, limits.maxResultChars);
     const ok = !subError && Boolean(output);
+    subSpan?.end(ok ? "ok" : "error", {
+      ok,
+      elapsedMs,
+      toolsUsed: toolsUsed.join(",") || "-",
+    }, subError || undefined);
     const content = ok
       ? `【${role.label} · 子 Agent 结果】\n${output}`
       : `【${role.label} · 子 Agent 未完成】${subError || "没有产出有效结论，可能已超时"}`;

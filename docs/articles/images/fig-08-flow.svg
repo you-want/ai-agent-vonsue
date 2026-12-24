@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="680" viewBox="0 0 1200 680">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#D9A441"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="680" fill="#FAF7F0"/>
+  <g stroke="#D9A441" stroke-width="0.5" opacity="0.12">
+    <path d="M0 100H1200M0 200H1200M0 300H1200M0 400H1200M0 500H1200M0 600H1200"/>
+    <path d="M150 0V680M300 0V680M450 0V680M600 0V680M750 0V680M900 0V680M1050 0V680"/>
+  </g>
+
+  <text x="60" y="62" font-family="PingFang SC, sans-serif" font-size="30" fill="#1A1A1A" font-weight="700">一条请求如何变成一棵 span 树</text>
+  <rect x="60" y="80" width="64" height="4" fill="#D9A441" rx="2"/>
+
+  <g transform="translate(60,124)" font-family="PingFang SC, sans-serif">
+    <rect x="0" y="0" width="230" height="76" rx="12" fill="#fff" stroke="#2E5A5A" stroke-width="1.5"/>
+    <text x="18" y="30" font-size="15" fill="#2E5A5A" font-weight="600">POST /api/chat</text>
+    <text x="18" y="55" font-family="monospace" font-size="11" fill="#888">recorder.start(userId)</text>
+  </g>
+  <line x1="290" y1="162" x2="344" y2="162" stroke="#D9A441" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <g transform="translate(350,124)" font-family="PingFang SC, sans-serif">
+    <rect x="0" y="0" width="250" height="76" rx="12" fill="#fff" stroke="#2E5A5A" stroke-width="1.5"/>
+    <text x="18" y="30" font-size="15" fill="#2E5A5A" font-weight="600">记忆与 RAG 阶段</text>
+    <text x="18" y="55" font-family="monospace" font-size="11" fill="#888">memory.prepare / rag.search</text>
+  </g>
+  <line x1="600" y1="162" x2="654" y2="162" stroke="#D9A441" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <g transform="translate(660,124)" font-family="PingFang SC, sans-serif">
+    <rect x="0" y="0" width="260" height="76" rx="12" fill="#EFF4F3" stroke="#2E5A5A" stroke-width="1.5"/>
+    <text x="18" y="30" font-size="15" fill="#2E5A5A" font-weight="600">runAgent（trace 可选）</text>
+    <text x="18" y="55" font-family="monospace" font-size="11" fill="#888">agent.loop / model.round / tool.*</text>
+  </g>
+  <line x1="920" y1="162" x2="974" y2="162" stroke="#D9A441" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <g transform="translate(980,124)" font-family="PingFang SC, sans-serif">
+    <rect x="0" y="0" width="160" height="76" rx="12" fill="#FBF3E2" stroke="#D9A441" stroke-width="1.5"/>
+    <text x="16" y="30" font-size="15" fill="#8A6A22" font-weight="600">recorder.finish()</text>
+    <text x="16" y="55" font-family="monospace" font-size="11" fill="#B49A5C">trace_summary</text>
+  </g>
+
+  <g transform="translate(560,238)" font-family="PingFang SC, sans-serif">
+    <rect x="0" y="0" width="580" height="128" rx="12" fill="#fff" stroke="#D9A441" stroke-width="1.3"/>
+    <text x="18" y="28" font-size="14" fill="#8A6A22" font-weight="600">第 7 期的派发器也挂上了同一个 recorder</text>
+    <text x="18" y="58" font-family="monospace" font-size="12" fill="#333">delegate_task → subagent.analyst / subagent.researcher</text>
+    <text x="18" y="86" font-family="monospace" font-size="12" fill="#333">  └─ agent.loop → model.round → tool.search_knowledge</text>
+    <text x="18" y="112" font-size="11" fill="#999">parentId 串起父子关系：谁等谁、谁并行，在时间轴上一目了然</text>
+  </g>
+  <path d="M790 200 V238" stroke="#D9A441" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+
+  <g transform="translate(60,238)" font-family="PingFang SC, sans-serif">
+    <rect x="0" y="0" width="440" height="128" rx="12" fill="#EFF4F3" stroke="#2E5A5A" stroke-width="1.3"/>
+    <text x="18" y="28" font-size="14" fill="#2E5A5A" font-weight="600">redactAttributes 在 span 写入前执行</text>
+    <text x="18" y="58" font-size="12" fill="#444">丢弃 apiKey / systemPrompt / dataUrl 等敏感键</text>
+    <text x="18" y="86" font-size="12" fill="#444">文本值打码：sk-*、Bearer、邮箱、手机号、base64</text>
+    <text x="18" y="112" font-size="11" fill="#999">可观测性不能变成新的泄露口</text>
+  </g>
+  <path d="M520 302 H554" stroke="#D9A441" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+
+  <line x1="600" y1="366" x2="600" y2="406" stroke="#D9A441" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <g transform="translate(60,418)" font-family="PingFang SC, sans-serif">
+    <rect x="0" y="0" width="520" height="172" rx="14" fill="#fff" stroke="#2E5A5A" stroke-width="1.5"/>
+    <text x="22" y="34" font-size="16" fill="#2E5A5A" font-weight="600">SSE 实时通道</text>
+    <text x="22" y="64" font-family="monospace" font-size="12" fill="#444">data: {"type":"trace", "traceId":"tr_…", "span":{…}}</text>
+    <text x="22" y="94" font-family="monospace" font-size="12" fill="#444">X-Vonsue-Trace-Id: tr_…</text>
+    <text x="22" y="130" font-size="13" fill="#666">前端 TracePanel 一边收 span 一边画瀑布图</text>
+    <text x="22" y="154" font-size="11" fill="#999">记忆阶段先结束的 span 会缓存补发，不丢事件</text>
+  </g>
+
+  <g transform="translate(620,418)" font-family="PingFang SC, sans-serif">
+    <rect x="0" y="0" width="520" height="172" rx="14" fill="#fff" stroke="#D9A441" stroke-width="1.5"/>
+    <text x="22" y="34" font-size="16" fill="#8A6A22" font-weight="600">进程内 TraceStore</text>
+    <text x="22" y="64" font-family="monospace" font-size="12" fill="#444">GET /api/traces?userId=…</text>
+    <text x="22" y="94" font-family="monospace" font-size="12" fill="#444">GET /api/traces?userId=…&amp;traceId=…</text>
+    <text x="22" y="130" font-size="13" fill="#666">回看历史 trace · 评测直接从 span 树校验白名单</text>
+    <text x="22" y="154" font-size="11" fill="#999">最多 200 条、30 分钟过期、按 userId 严格隔离</text>
+  </g>
+</svg>

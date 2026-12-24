@@ -205,6 +205,15 @@ export function BranchIcon() {
   );
 }
 
+/** 可观测入口：脉冲波形 */
+export function ActivityIcon() {
+  return (
+    <SvgIcon size={16} strokeWidth={1.6}>
+      <path d="M3 12h3.5l2-6 3 12 2.5-6H21" />
+    </SvgIcon>
+  );
+}
+
 /** 技能入口：微光 */
 export function SparkleIcon() {
   return (

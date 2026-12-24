@@ -6,6 +6,7 @@
  * Agent 循环能通过同一条 SSE 管道汇报进度。
  */
 import type { ToolCall, ToolDefinition, ToolResult } from "../tools";
+import type { Span, TraceMetrics } from "../observability/types";
 
 export type Role = "system" | "user" | "assistant" | "tool";
 
@@ -81,6 +82,10 @@ export type StreamEvent =
         toolsUsed: string[];
       };
     }
+  /** 第 8 期：一个 span 结束，前端可实时画瀑布图 */
+  | { type: "trace"; traceId: string; span: Span }
+  /** 第 8 期：整条 trace 结束后的指标汇总 */
+  | { type: "trace_summary"; traceId: string; metrics: TraceMetrics }
   | { type: "done"; usage?: Usage }
   | { type: "error"; message: string };
 

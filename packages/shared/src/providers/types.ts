@@ -55,6 +55,32 @@ export type StreamEvent =
   | { type: "citation"; citations: import("../memory/retrieval").CitationView[] }
   /** 第 4 期：本轮实际注入了哪些记忆（摘要 / 画像 / 知识库），用于 UI 透明化 */
   | { type: "memory"; summaryUsed: boolean; profileUsed: boolean; chunksUsed: number }
+  /** 第 7 期：子 Agent 开始执行一个派发任务 */
+  | {
+      type: "subagent_start";
+      task: {
+        id: string;
+        role: string;
+        roleLabel: string;
+        goal: string;
+        parallel: boolean;
+      };
+    }
+  /** 第 7 期：子 Agent 执行完毕（成功或失败），结果作为 tool 消息回填主 Agent */
+  | {
+      type: "subagent_done";
+      task: {
+        id: string;
+        role: string;
+        roleLabel: string;
+        goal: string;
+        ok: boolean;
+        content: string;
+        elapsedMs: number;
+        parallel: boolean;
+        toolsUsed: string[];
+      };
+    }
   | { type: "done"; usage?: Usage }
   | { type: "error"; message: string };
 

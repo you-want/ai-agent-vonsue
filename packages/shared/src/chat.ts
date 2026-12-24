@@ -1,3 +1,16 @@
+/** 第 7 期：子 Agent 任务在消息气泡里的视图 */
+export interface SubAgentTaskView {
+  id: string;
+  role: string;
+  roleLabel: string;
+  goal: string;
+  parallel: boolean;
+  status: "running" | "done" | "error";
+  content?: string;
+  elapsedMs?: number;
+  toolsUsed?: string[];
+}
+
 export interface ChatMessageView {
   id: string;
   role: "user" | "assistant";
@@ -8,6 +21,8 @@ export interface ChatMessageView {
   toolCalls?: import("./tools").ToolCallView[];
   /** 第 5 期：用户消息里的图片缩略图。旧 localStorage 数据没有该字段 */
   attachments?: import("./providers/types").ImageAttachment[];
+  /** 第 7 期：本条消息里派发的子 Agent 任务。旧 localStorage 数据没有该字段 */
+  subAgents?: SubAgentTaskView[];
 }
 
 export interface ChatSession {

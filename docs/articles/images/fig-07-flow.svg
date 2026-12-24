@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="680" viewBox="0 0 1200 680">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FAF7F0"/>
+      <stop offset="100%" stop-color="#F2ECDD"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#D9A441"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="680" fill="url(#bg)"/>
+  <text x="46" y="62" font-family="PingFang SC, sans-serif" font-size="15" fill="#8A6A22" letter-spacing="3">望叙 · 一次编排的完整链路</text>
+  <text x="46" y="112" font-family="PingFang SC, sans-serif" font-size="34" fill="#1A1A1A" font-weight="700">从拆任务到汇总，十步走完</text>
+  <rect x="46" y="132" width="64" height="4" fill="#D9A441" rx="2"/>
+
+  <!-- 第一行：1-5 -->
+  <g transform="translate(46,190)">
+    <g>
+      <rect x="0" y="0" width="196" height="132" rx="10" fill="#fff" stroke="#D9A441" stroke-width="1.2"/>
+      <text x="16" y="30" font-family="monospace" font-size="12" fill="#8A6A22">01</text>
+      <text x="16" y="60" font-family="PingFang SC, sans-serif" font-size="15" fill="#1A1A1A" font-weight="600">收到复杂任务</text>
+      <text x="16" y="88" font-family="PingFang SC, sans-serif" font-size="12" fill="#666">主 Agent 判断需要拆解</text>
+      <text x="16" y="110" font-family="PingFang SC, sans-serif" font-size="12" fill="#666">开启协作时才挂派发器</text>
+    </g>
+    <path d="M196 66h30" stroke="#D9A441" stroke-width="2" marker-end="url(#arrow)"/>
+    <g transform="translate(226,0)">
+      <rect x="0" y="0" width="196" height="132" rx="10" fill="#fff" stroke="#D9A441" stroke-width="1.2"/>
+      <text x="16" y="30" font-family="monospace" font-size="12" fill="#8A6A22">02</text>
+      <text x="16" y="60" font-family="PingFang SC, sans-serif" font-size="15" fill="#1A1A1A" font-weight="600">输出多个意图</text>
+      <text x="16" y="88" font-family="monospace" font-size="11" fill="#666">delegate_task × N</text>
+      <text x="16" y="110" font-family="PingFang SC, sans-serif" font-size="12" fill="#666">每个带 role + goal</text>
+    </g>
+    <path d="M422 66h30" stroke="#D9A441" stroke-width="2" marker-end="url(#arrow)"/>
+    <g transform="translate(452,0)">
+      <rect x="0" y="0" width="196" height="132" rx="10" fill="#fff" stroke="#D9A441" stroke-width="1.2"/>
+      <text x="16" y="30" font-family="monospace" font-size="12" fill="#8A6A22">03</text>
+      <text x="16" y="60" font-family="PingFang SC, sans-serif" font-size="15" fill="#1A1A1A" font-weight="600">并行调用工具</text>
+      <text x="16" y="88" font-family="PingFang SC, sans-serif" font-size="12" fill="#666">runAgent 分批并行</text>
+      <text x="16" y="110" font-family="PingFang SC, sans-serif" font-size="12" fill="#666">结果按原顺序回填</text>
+    </g>
+    <path d="M648 66h30" stroke="#D9A441" stroke-width="2" marker-end="url(#arrow)"/>
+    <g transform="translate(678,0)">
+      <rect x="0" y="0" width="196" height="132" rx="10" fill="#EFF4F3" stroke="#2E5A5A" stroke-width="1.2"/>
+      <text x="16" y="30" font-family="monospace" font-size="12" fill="#2E5A5A">04 · 护栏</text>
+      <text x="16" y="60" font-family="PingFang SC, sans-serif" font-size="15" fill="#1A1A1A" font-weight="600">派发前校验</text>
+      <text x="16" y="88" font-family="PingFang SC, sans-serif" font-size="12" fill="#666">角色白名单 / goal 长度</text>
+      <text x="16" y="110" font-family="PingFang SC, sans-serif" font-size="12" fill="#666">任务总数上限</text>
+    </g>
+    <path d="M874 66h30" stroke="#D9A441" stroke-width="2" marker-end="url(#arrow)"/>
+    <g transform="translate(904,0)">
+      <rect x="0" y="0" width="196" height="132" rx="10" fill="#EFF4F3" stroke="#2E5A5A" stroke-width="1.2"/>
+      <text x="16" y="30" font-family="monospace" font-size="12" fill="#2E5A5A">05 · 护栏</text>
+      <text x="16" y="60" font-family="PingFang SC, sans-serif" font-size="15" fill="#1A1A1A" font-weight="600">并发闸门</text>
+      <text x="16" y="88" font-family="PingFang SC, sans-serif" font-size="12" fill="#666">同时最多 2 个子 Agent</text>
+      <text x="16" y="110" font-family="PingFang SC, sans-serif" font-size="12" fill="#666">超出的排队等待</text>
+    </g>
+  </g>
+
+  <!-- 折回箭头 -->
+  <path d="M1100 322 v34 H46 v-34" stroke="#D9A441" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- 第二行：6-10（从左到右） -->
+  <g transform="translate(46,386)">
+    <g>
+      <rect x="0" y="0" width="196" height="132" rx="10" fill="#EFF4F3" stroke="#2E5A5A" stroke-width="1.2"/>
+      <text x="16" y="30" font-family="monospace" font-size="12" fill="#2E5A5A">06 · 隔离</text>
+      <text x="16" y="60" font-family="PingFang SC, sans-serif" font-size="15" fill="#1A1A1A" font-weight="600">新建独立上下文</text>
+      <text x="16" y="88" font-family="PingFang SC, sans-serif" font-size="12" fill="#666">只给角色 prompt + goal</text>
+      <text x="16" y="110" font-family="PingFang SC, sans-serif" font-size="12" fill="#666">不继承主会话历史</text>
+    </g>
+    <path d="M196 66h30" stroke="#D9A441" stroke-width="2" marker-end="url(#arrow)"/>
+    <g transform="translate(226,0)">
+      <rect x="0" y="0" width="196" height="132" rx="10" fill="#EFF4F3" stroke="#2E5A5A" stroke-width="1.2"/>
+      <text x="16" y="30" font-family="monospace" font-size="12" fill="#2E5A5A">07 · 防递归</text>
+      <text x="16" y="60" font-family="PingFang SC, sans-serif" font-size="15" fill="#1A1A1A" font-weight="600">过滤工具白名单</text>
+      <text x="16" y="88" font-family="PingFang SC, sans-serif" font-size="12" fill="#666">只留角色允许的工具</text>
+      <text x="16" y="110" font-family="PingFang SC, sans-serif" font-size="12" fill="#666">delegate_task 永远不在</text>
+    </g>
+    <path d="M422 66h30" stroke="#D9A441" stroke-width="2" marker-end="url(#arrow)"/>
+    <g transform="translate(452,0)">
+      <rect x="0" y="0" width="196" height="132" rx="10" fill="#EFF4F3" stroke="#2E5A5A" stroke-width="1.2"/>
+      <text x="16" y="30" font-family="monospace" font-size="12" fill="#2E5A5A">08 · 护栏</text>
+      <text x="16" y="60" font-family="PingFang SC, sans-serif" font-size="15" fill="#1A1A1A" font-weight="600">各自跑轻量循环</text>
+      <text x="16" y="88" font-family="PingFang SC, sans-serif" font-size="12" fill="#666">轮数 / 超时 / 长度上限</text>
+      <text x="16" y="110" font-family="PingFang SC, sans-serif" font-size="12" fill="#666">单个失败不影响其他</text>
+    </g>
+    <path d="M648 66h30" stroke="#D9A441" stroke-width="2" marker-end="url(#arrow)"/>
+    <g transform="translate(678,0)">
+      <rect x="0" y="0" width="196" height="132" rx="10" fill="#fff" stroke="#D9A441" stroke-width="1.2"/>
+      <text x="16" y="30" font-family="monospace" font-size="12" fill="#8A6A22">09</text>
+      <text x="16" y="60" font-family="PingFang SC, sans-serif" font-size="15" fill="#1A1A1A" font-weight="600">事件冒泡 + 回填</text>
+      <text x="16" y="88" font-family="PingFang SC, sans-serif" font-size="12" fill="#666">UI 显示子任务卡片</text>
+      <text x="16" y="110" font-family="PingFang SC, sans-serif" font-size="12" fill="#666">结果作 tool 消息回填</text>
+    </g>
+    <path d="M874 66h30" stroke="#D9A441" stroke-width="2" marker-end="url(#arrow)"/>
+    <g transform="translate(904,0)">
+      <rect x="0" y="0" width="196" height="132" rx="10" fill="#FBF3E2" stroke="#D9A441" stroke-width="1.4"/>
+      <text x="16" y="30" font-family="monospace" font-size="12" fill="#8A6A22">10</text>
+      <text x="16" y="60" font-family="PingFang SC, sans-serif" font-size="15" fill="#1A1A1A" font-weight="600">主 Agent 汇总</text>
+      <text x="16" y="88" font-family="PingFang SC, sans-serif" font-size="12" fill="#666">看着各子任务结果</text>
+      <text x="16" y="110" font-family="PingFang SC, sans-serif" font-size="12" fill="#666">组织最终回答</text>
+    </g>
+  </g>
+
+  <text x="46" y="588" font-family="PingFang SC, sans-serif" font-size="15" fill="#444">主 Agent 负责拆和汇总，子 Agent 负责干；上下文、工具、轮数、并发、超时五道护栏缺一不可</text>
+  <text x="46" y="626" font-family="PingFang SC, sans-serif" font-size="13" fill="#999">默认关闭，不传 enableDelegation 时前六期行为一个字不变</text>
+</svg>

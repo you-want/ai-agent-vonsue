@@ -31,7 +31,7 @@ export {
 } from "./multimodal";
 export type { ImageMimeType } from "./multimodal";
 
-export type { ChatMessageView, ChatSession } from "./chat";
+export type { ChatMessageView, ChatSession, SubAgentTaskView } from "./chat";
 export {
   createSession,
   loadSessions,
@@ -108,3 +108,21 @@ export type {
   McpServerSummary,
   McpRoutedTool,
 } from "./mcp/types";
+
+// 第 7 期：多 Agent 编排（角色白名单 / 派发器 / 成本护栏）
+export {
+  SUB_AGENT_ROLES,
+  SUB_AGENT_MARKER,
+  getSubAgentRole,
+  listSubAgentSummaries,
+  buildSubAgentSystemPrompt,
+  DELEGATE_TOOL_NAME,
+  DELEGATE_TOOL,
+  DEFAULT_DELEGATION_LIMITS,
+  createDelegatingExecutor,
+} from "./orchestration";
+export type {
+  SubAgentRole,
+  DelegationLimits,
+  DelegationOptions,
+} from "./orchestration";

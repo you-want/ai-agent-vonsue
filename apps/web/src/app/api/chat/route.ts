@@ -20,7 +20,10 @@ import {
   splitForCompaction,
   summarizeConversation,
   extractProfile,
+  DELEGATE_TOOL,
+  createDelegatingExecutor,
   type ChatMessage,
+  type StreamEvent,
 } from "@vonsue/shared";
 import { getMemoryStore as loadStore, getEmbedder as loadEmbedder, persistMemory } from "../../../lib/server-memory";
 import { validateChatAttachments } from "../../../lib/multimodal";
@@ -43,6 +46,8 @@ interface ChatRequestBody {
   enableMemory?: boolean;
   /** 第 5 期：前端只能传开关；图片本体仍走 messages 里的附件 */
   enableVision?: boolean;
+  /** 第 7 期：前端只能传一个开关；子 Agent 角色与护栏全在服务端 */
+  enableDelegation?: boolean;
 }
 
 export async function POST(request: Request) {
@@ -92,6 +97,8 @@ export async function POST(request: Request) {
 
   // 4) 服务端组装 System Prompt
   const toolsOn = body.enableTools !== false && DEFAULT_TOOLS_ENABLED;
+  // 第 7 期：默认关闭，保证前六期行为不变；开启时增加 delegate_task 工具
+  const delegationOn = toolsOn && body.enableDelegation === true;
 
   // 第 5 期：把图片状态写进 System Prompt，让模型知道有没有图可看
   const visionSection = !visionOn
@@ -113,11 +120,16 @@ export async function POST(request: Request) {
   const allToolNames = [
     ...(toolsOn ? ["calculator", "get_weather", "search_knowledge"] : []),
     ...mcpTools.map((tool) => tool.name),
+    ...(delegationOn ? [DELEGATE_TOOL.name] : []),
   ];
   const toolSection = toolsOn
     ? `\n\n【可用工具】你拥有这些工具：${allToolNames.join(" / ") || "（暂无）"}。` +
       (mcpTools.length
         ? `其中 mcp__ 开头的是外部 Server 提供的工具，和普通工具一样调用即可。`
+        : "") +
+      (delegationOn
+        ? `【多 Agent 编排】复杂任务可以一次发出多个 delegate_task，把子任务派给 researcher / analyst / critic / writer 并行处理。` +
+          `子 Agent 看不到本会话历史，goal 要写完整；收到各子 Agent 的 tool 结果后汇总作答。`
         : "") +
       `涉及计算、天气、需要查证、或要读外部文件时优先调用工具；` +
       `工具结果以 tool 消息返回后，再据此作答。`
@@ -127,6 +139,7 @@ export async function POST(request: Request) {
     enableThinking: body.enableThinking,
     personaId: preset.id,
     enableTools: toolsOn,
+    enableDelegation: delegationOn,
   });
 
   let memorySection = "";
@@ -218,8 +231,9 @@ export async function POST(request: Request) {
     ),
   ];
 
-  const tools = toolsOn ? [...listTools(), ...mcpTools] : [];
-  const executeToolForRequest = createCompositeExecutor(mcpClients);
+  const baseTools = toolsOn ? [...listTools(), ...mcpTools] : [];
+  const tools = delegationOn ? [...baseTools, DELEGATE_TOOL] : baseTools;
+  const compositeExecutor = createCompositeExecutor(mcpClients);
   const encoder = new TextEncoder();
 
   const stream = new ReadableStream<Uint8Array>({
@@ -227,6 +241,21 @@ export async function POST(request: Request) {
       const send = (event: unknown) => {
         controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
       };
+
+      // 第 7 期：在基础执行器上挂子 Agent 派发器；默认关闭时完全等价第 6 期
+      const executeToolForRequest = delegationOn
+        ? createDelegatingExecutor({
+            provider,
+            baseTools,
+            baseExecutor: compositeExecutor,
+            signal: request.signal,
+            onEvent: (event: StreamEvent) => {
+              if (event.type === "subagent_start" || event.type === "subagent_done") {
+                send(event);
+              }
+            },
+          })
+        : compositeExecutor;
 
       try {
         // 第 4 期：先把本轮用了哪些记忆、命中了哪些引用告诉前端
@@ -247,6 +276,7 @@ export async function POST(request: Request) {
           signal: request.signal,
           enableThinking: body.enableThinking,
           executeTool: executeToolForRequest,
+          maxParallelTools: delegationOn ? 4 : 1,
         })) {
           send(event);
         }
@@ -275,6 +305,7 @@ export async function POST(request: Request) {
       "X-Vonsue-Vision": visionOn ? "on" : "off",
       "X-Vonsue-Images": String(imageCount),
       "X-Vonsue-Mcp-Tools": String(mcpTools.length),
+      "X-Vonsue-Delegation": delegationOn ? "on" : "off",
     },
   });
 }

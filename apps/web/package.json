@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "e2e:ep05": "node scripts/e2e-ep05.mjs",
     "e2e:speech": "node scripts/e2e-speech.mjs",
-    "e2e:ep06": "node scripts/e2e-ep06.mjs"
+    "e2e:ep06": "node scripts/e2e-ep06.mjs",
+    "e2e:ep07": "node scripts/e2e-ep07.mjs"
   },
   "dependencies": {
     "@vonsue/shared": "workspace:*",

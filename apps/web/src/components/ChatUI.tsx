@@ -31,6 +31,8 @@ export default function ChatUI() {
   const [thinking, setThinking] = useState(false);
   const [enableThinking, setEnableThinking] = useState(false);
   const [enableTools, setEnableTools] = useState(DEFAULT_TOOLS_ENABLED);
+  // 第 7 期：默认关闭，保证前六期行为不变；工具关闭时协作自动失效
+  const [enableDelegation, setEnableDelegation] = useState(false);
   const [enableMemory, setEnableMemory] = useState(true);
   // 第 5 期：识图开关与待发送图片。图片先存在内存里，发送后随消息一起进 localStorage
   const [enableVision, setEnableVision] = useState(true);
@@ -182,6 +184,7 @@ export default function ChatUI() {
           personaId: currentPersonaId,
           enableTools,
           enableVision,
+          enableDelegation: enableTools && enableDelegation,
           sessionId: activeId,
           userId,
           enableMemory,
@@ -286,6 +289,50 @@ export default function ChatUI() {
                               status: event.result.ok ? ("done" as const) : ("error" as const),
                             }
                           : call
+                      ),
+                    }
+                  : message
+              )
+            );
+          } else if (event.type === "subagent_start") {
+            // 第 7 期：主 Agent 派发子任务 → 先显示执行中卡片
+            updateActiveMessages((messages) =>
+              messages.map((message) =>
+                message.id === assistantMessage.id
+                  ? {
+                      ...message,
+                      subAgents: [
+                        ...(message.subAgents ?? []),
+                        {
+                          id: event.task.id,
+                          role: event.task.role,
+                          roleLabel: event.task.roleLabel,
+                          goal: event.task.goal,
+                          parallel: event.task.parallel,
+                          status: "running" as const,
+                        },
+                      ],
+                    }
+                  : message
+              )
+            );
+          } else if (event.type === "subagent_done") {
+            // 第 7 期：子 Agent 完成 → 更新卡片，结果同时作为 tool 回填给主 Agent
+            updateActiveMessages((messages) =>
+              messages.map((message) =>
+                message.id === assistantMessage.id
+                  ? {
+                      ...message,
+                      subAgents: (message.subAgents ?? []).map((task) =>
+                        task.id === event.task.id
+                          ? {
+                              ...task,
+                              status: event.task.ok ? ("done" as const) : ("error" as const),
+                              content: event.task.content,
+                              elapsedMs: event.task.elapsedMs,
+                              toolsUsed: event.task.toolsUsed,
+                            }
+                          : task
                       ),
                     }
                   : message
@@ -431,7 +478,14 @@ export default function ChatUI() {
                 setEnableThinking((value) => !value)
               }
               enableTools={enableTools}
-              onToggleTools={() => setEnableTools((value) => !value)}
+              onToggleTools={() => {
+                setEnableTools((value) => {
+                  if (!value) setEnableDelegation(false);
+                  return !value;
+                });
+              }}
+              enableDelegation={enableDelegation}
+              onToggleDelegation={() => setEnableDelegation((value) => !value)}
               enableMemory={enableMemory}
               onToggleMemory={() => setEnableMemory((value) => !value)}
               enableVision={enableVision}

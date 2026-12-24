@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="680" viewBox="0 0 1200 680">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FAF7F0"/>
+      <stop offset="100%" stop-color="#F2ECDD"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#D9A441"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2E5A5A"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="680" fill="url(#bg)"/>
+  <text x="46" y="62" font-family="PingFang SC, sans-serif" font-size="15" fill="#8A6A22" letter-spacing="3">望叙 · 执行器的三次进化</text>
+  <text x="46" y="112" font-family="PingFang SC, sans-serif" font-size="34" fill="#1A1A1A" font-weight="700">循环没改，只往执行器里加零件</text>
+  <rect x="46" y="132" width="64" height="4" fill="#D9A441" rx="2"/>
+
+  <!-- 第 3 期 -->
+  <g transform="translate(46,178)">
+    <rect x="0" y="0" width="1108" height="126" rx="12" fill="#fff" stroke="#E4DCC8" stroke-width="1.2"/>
+    <rect x="0" y="0" width="5" height="126" rx="2" fill="#D9A441"/>
+    <text x="22" y="34" font-family="PingFang SC, sans-serif" font-size="14" fill="#8A6A22" font-weight="600">第 3 期 · Agent 循环</text>
+    <text x="22" y="64" font-family="PingFang SC, sans-serif" font-size="12" fill="#999">模型出意图，服务端执行并回填</text>
+    <g transform="translate(330,30)">
+      <rect x="0" y="0" width="180" height="66" rx="10" fill="#FBF3E2" stroke="#D9A441" stroke-width="1.2"/>
+      <text x="90" y="39" text-anchor="middle" font-family="monospace" font-size="15" fill="#8A6A22">runAgent()</text>
+    </g>
+    <path d="M510 63h54" stroke="#D9A441" stroke-width="2" marker-end="url(#arrow)"/>
+    <g transform="translate(570,30)">
+      <rect x="0" y="0" width="220" height="66" rx="10" fill="#F7F3EA" stroke="#E4DCC8" stroke-width="1.2"/>
+      <text x="110" y="39" text-anchor="middle" font-family="monospace" font-size="13" fill="#5A5242">executeTool()</text>
+    </g>
+    <path d="M790 63h54" stroke="#D9A441" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="862" y="42" font-family="PingFang SC, sans-serif" font-size="13" fill="#666">calculator / get_weather</text>
+    <text x="862" y="64" font-family="PingFang SC, sans-serif" font-size="13" fill="#666">search_knowledge</text>
+  </g>
+
+  <!-- 第 6 期 -->
+  <g transform="translate(46,318)">
+    <rect x="0" y="0" width="1108" height="126" rx="12" fill="#fff" stroke="#E4DCC8" stroke-width="1.2"/>
+    <rect x="0" y="0" width="5" height="126" rx="2" fill="#D9A441"/>
+    <text x="22" y="34" font-family="PingFang SC, sans-serif" font-size="14" fill="#8A6A22" font-weight="600">第 6 期 · MCP</text>
+    <text x="22" y="64" font-family="PingFang SC, sans-serif" font-size="12" fill="#999">给 runAgent 开可注入执行器的口</text>
+    <g transform="translate(330,30)">
+      <rect x="0" y="0" width="180" height="66" rx="10" fill="#FBF3E2" stroke="#D9A441" stroke-width="1.2"/>
+      <text x="90" y="39" text-anchor="middle" font-family="monospace" font-size="15" fill="#8A6A22">runAgent()</text>
+    </g>
+    <path d="M510 63h54" stroke="#D9A441" stroke-width="2" marker-end="url(#arrow)"/>
+    <g transform="translate(570,30)">
+      <rect x="0" y="0" width="220" height="66" rx="10" fill="#F7F3EA" stroke="#D9A441" stroke-width="1.2"/>
+      <text x="110" y="26" text-anchor="middle" font-family="monospace" font-size="12" fill="#5A5242">组合执行器</text>
+      <text x="110" y="50" text-anchor="middle" font-family="monospace" font-size="11" fill="#8A6A22">内置 + mcp__</text>
+    </g>
+    <path d="M790 63h54" stroke="#D9A441" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="862" y="42" font-family="PingFang SC, sans-serif" font-size="13" fill="#666">内置 3 个工具</text>
+    <text x="862" y="64" font-family="PingFang SC, sans-serif" font-size="13" fill="#666">外部 MCP Server 的工具</text>
+  </g>
+
+  <!-- 第 7 期 -->
+  <g transform="translate(46,458)">
+    <rect x="0" y="0" width="1108" height="146" rx="12" fill="#fff" stroke="#2E5A5A" stroke-width="1.5"/>
+    <rect x="0" y="0" width="5" height="146" rx="2" fill="#2E5A5A"/>
+    <text x="22" y="34" font-family="PingFang SC, sans-serif" font-size="14" fill="#2E5A5A" font-weight="600">第 7 期 · 多 Agent 编排</text>
+    <text x="22" y="64" font-family="PingFang SC, sans-serif" font-size="12" fill="#999">在执行器里再挂一个派发器</text>
+    <g transform="translate(330,40)">
+      <rect x="0" y="0" width="180" height="66" rx="10" fill="#FBF3E2" stroke="#D9A441" stroke-width="1.2"/>
+      <text x="90" y="39" text-anchor="middle" font-family="monospace" font-size="15" fill="#8A6A22">runAgent()</text>
+    </g>
+    <path d="M510 73h54" stroke="#2E5A5A" stroke-width="2" marker-end="url(#arrow-teal)"/>
+    <g transform="translate(570,34)">
+      <rect x="0" y="0" width="220" height="78" rx="10" fill="#EFF4F3" stroke="#2E5A5A" stroke-width="1.2"/>
+      <text x="110" y="24" text-anchor="middle" font-family="monospace" font-size="12" fill="#2E5A5A">组合执行器 + 派发器</text>
+      <text x="110" y="46" text-anchor="middle" font-family="monospace" font-size="11" fill="#6D8C8A">内置 + mcp__ + delegate_task</text>
+      <text x="110" y="66" text-anchor="middle" font-family="PingFang SC, sans-serif" font-size="10" fill="#8A6A22">并发 / 预算 / 超时护栏</text>
+    </g>
+    <path d="M790 73h54" stroke="#2E5A5A" stroke-width="2" marker-end="url(#arrow-teal)"/>
+    <text x="862" y="56" font-family="PingFang SC, sans-serif" font-size="13" fill="#444">子 Agent 各自跑一个独立 runAgent</text>
+    <text x="862" y="80" font-family="PingFang SC, sans-serif" font-size="13" fill="#444">独立上下文 · 角色工具白名单 · 不可递归</text>
+    <text x="862" y="104" font-family="PingFang SC, sans-serif" font-size="12" fill="#999">结果以 tool 消息回填，主 Agent 汇总</text>
+  </g>
+</svg>

@@ -73,20 +73,23 @@ export function ToggleChip({
   active,
   onClick,
   title,
+  disabled = false,
 }: {
   icon: React.ReactNode;
   label: string;
   active: boolean;
   onClick?: () => void;
   title?: string;
+  disabled?: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
       title={title}
+      disabled={disabled}
       aria-pressed={active}
-      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[12px] leading-none transition-colors ${
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[12px] leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
         active
           ? "bg-[#FBF3E2] text-[#8A6A22] hover:bg-[#F6E8CC]"
           : "bg-[#f4f4f4] text-[#8c8c8c] hover:bg-[#eaeaea]"

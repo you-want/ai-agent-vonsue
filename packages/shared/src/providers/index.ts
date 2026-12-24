@@ -21,6 +21,8 @@ export interface GetProviderOptions {
   personaId?: string;
   /** 第 3 期：演示模式下是否启用工具调用 */
   enableTools?: boolean;
+  /** 第 7 期：演示模式下是否启用多 Agent 编排 */
+  enableDelegation?: boolean;
 }
 
 /**
@@ -38,6 +40,7 @@ export function getProvider(options: GetProviderOptions = {}): ChatProvider {
     return createMockProvider({
       personaId: options.personaId,
       enableTools: options.enableTools,
+      enableDelegation: options.enableDelegation,
     });
   }
 

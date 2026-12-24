@@ -28,7 +28,7 @@
 
 - [x] **第 5 期**：多模态 —— 图片上传与识图开关、Web Speech 语音输入与朗读
 - [x] **第 6 期**：MCP —— 挂载外部 Server、工具发现与调用、stdio / HTTP 传输、安全边界
-- [ ] 第 7 期：多 Agent 编排
+- [x] **第 7 期**：多 Agent 编排 —— 主 Agent 拆任务给子 Agent 并行执行、上下文隔离与成本护栏
 - [ ] 第 8 期：可观测与评测
 - [ ] 第 9 期：工程化落地（登录 / 多用户 / PWA / 桌面端）
 
@@ -173,6 +173,18 @@ POLYLLM_BASE_URL=https://ark.cn-beijing.volces.com/api/v3
 **怎么体验**：输入栏的插头图标打开 MCP 面板，点「挂载」连上 `demo` Server（一个本地 Node 进程）。然后问「现在几点」或「读一下 note.txt」，会看到 `mcp__demo__get_time` / `mcp__demo__read_file` 的工具卡片，结果是真 Server 产生的。不配 Key 也能跑：mock 只模拟「模型判断要不要调工具」，工具执行走真实 MCP 协议。
 
 教学用 Server 在 `apps/web/mcp-servers/demo.mjs`，想加自己的 Server，在 `apps/web/src/lib/mcp/servers.ts` 的白名单里加一条即可。
+
+### 第 7 期：多 Agent 编排，给 Agent 配几个帮手
+
+第 6 期让工具可插拔了，但复杂任务还是单 Agent 从头干到尾。第 7 期让主 Agent 把任务拆给子 Agent 并行处理，核心代码在 `packages/shared/src/orchestration/`（角色白名单、派发器、护栏）。
+
+**接法延续第 6 期的思路**：给 `runAgent` 加 `maxParallelTools` 与事件旁路后，在可注入的 `executeTool` 里挂一个派发器。主 Agent 用 `delegate_task` 工具表达派发意图，同一轮多个调用并行执行；子 Agent 各自跑一个独立上下文的轻量 `runAgent`，结果以 tool 消息回填，主 Agent 汇总。循环本身仍然一行不改。
+
+**四个固定角色**：`researcher`（资料核查）、`analyst`（数据分析）、`critic`（风险审查）、`writer`（归纳成文），每个角色有自己的 System Prompt 和工具白名单；前端只传 `enableDelegation` 开关，默认关闭。
+
+**五道护栏**：上下文隔离（子 Agent 不继承主会话）、工具白名单与防递归（`delegate_task` 不在子 Agent 工具里）、任务总数上限、并发闸门、轮数/超时/结果长度上限，单个子 Agent 失败不影响其他。
+
+**怎么体验**：打开输入栏的「协作」开关，问「帮我拆解并对比一下 Agent 和聊天机器人的区别」，会看到两个子 Agent 并行派发的卡片。mock 只模拟「模型怎么拆任务」，子 Agent 的工具执行走的是真实内置工具链路。E2E 验证见 `apps/web/scripts/e2e-ep07.mjs`（32 条断言）。
 
 ## 技术栈
 

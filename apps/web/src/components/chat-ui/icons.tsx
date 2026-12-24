@@ -193,6 +193,18 @@ export function PlugIcon() {
   );
 }
 
+/** 多 Agent 编排入口：一分为二再汇合 */
+export function BranchIcon() {
+  return (
+    <SvgIcon size={16} strokeWidth={1.6}>
+      <circle cx="5" cy="12" r="2" />
+      <circle cx="19" cy="6" r="2" />
+      <circle cx="19" cy="18" r="2" />
+      <path d="M7 11.2 17 6.8M7 12.8 17 17.2" />
+    </SvgIcon>
+  );
+}
+
 /** 技能入口：微光 */
 export function SparkleIcon() {
   return (

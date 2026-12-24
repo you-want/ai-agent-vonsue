@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FAF7F0"/>
+      <stop offset="100%" stop-color="#F2ECDD"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#D9A441"/>
+      <stop offset="100%" stop-color="#B8862C"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#D9A441"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2E5A5A"/>
+    </marker>
+  </defs>
+
+  <rect width="1280" height="720" fill="url(#bg)"/>
+  <g stroke="#D9A441" stroke-width="0.6" opacity="0.14">
+    <path d="M0 120H1280M0 240H1280M0 360H1280M0 480H1280M0 600H1280"/>
+    <path d="M160 0V720M320 0V720M480 0V720M640 0V720M800 0V720M960 0V720M1120 0V720"/>
+  </g>
+
+  <g transform="translate(90,190)">
+    <text x="0" y="0" font-family="PingFang SC, sans-serif" font-size="18" fill="#8A6A22" letter-spacing="4">第 7 期 · 多 Agent 编排</text>
+    <text x="0" y="84" font-family="PingFang SC, sans-serif" font-size="68" fill="#1A1A1A" font-weight="700">给 Agent</text>
+    <text x="0" y="168" font-family="PingFang SC, sans-serif" font-size="68" fill="#1A1A1A" font-weight="700">配几个帮手</text>
+    <rect x="0" y="212" width="64" height="4" fill="url(#gold)" rx="2"/>
+    <text x="0" y="268" font-family="PingFang SC, sans-serif" font-size="20" fill="#666">任务拆解 · 并行执行 · 上下文隔离 · 成本护栏</text>
+    <text x="0" y="308" font-family="PingFang SC, sans-serif" font-size="18" fill="#999">Agent 循环一行不改，只换执行器里多了一个零件</text>
+  </g>
+
+  <g transform="translate(650,128)">
+    <rect x="0" y="0" width="540" height="440" rx="18" fill="#fff" stroke="#D9A441" stroke-width="1.5"/>
+
+    <!-- 主 Agent -->
+    <g transform="translate(28,182)">
+      <rect x="0" y="0" width="150" height="76" rx="12" fill="#FBF3E2" stroke="#D9A441" stroke-width="1.4"/>
+      <text x="75" y="32" text-anchor="middle" font-family="PingFang SC, sans-serif" font-size="15" fill="#8A6A22" font-weight="600">主 Agent</text>
+      <text x="75" y="56" text-anchor="middle" font-family="monospace" font-size="11" fill="#B49A5C">delegate_task × N</text>
+    </g>
+
+    <!-- 分叉线 -->
+    <path d="M178 220 C220 220 220 88 258 88" stroke="#D9A441" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+    <path d="M178 220 H258" stroke="#D9A441" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+    <path d="M178 220 C220 220 220 352 258 352" stroke="#D9A441" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+
+    <!-- 三个子 Agent -->
+    <g transform="translate(264,50)">
+      <rect x="0" y="0" width="246" height="76" rx="12" fill="#EFF4F3" stroke="#2E5A5A" stroke-width="1.2"/>
+      <text x="16" y="30" font-family="PingFang SC, sans-serif" font-size="14" fill="#2E5A5A" font-weight="600">资料核查</text>
+      <text x="230" y="30" text-anchor="end" font-family="monospace" font-size="11" fill="#6D8C8A">researcher</text>
+      <text x="16" y="56" font-family="monospace" font-size="11" fill="#7C9693">search_knowledge</text>
+    </g>
+    <g transform="translate(264,182)">
+      <rect x="0" y="0" width="246" height="76" rx="12" fill="#EFF4F3" stroke="#2E5A5A" stroke-width="1.2"/>
+      <text x="16" y="30" font-family="PingFang SC, sans-serif" font-size="14" fill="#2E5A5A" font-weight="600">数据分析</text>
+      <text x="230" y="30" text-anchor="end" font-family="monospace" font-size="11" fill="#6D8C8A">analyst</text>
+      <text x="16" y="56" font-family="monospace" font-size="11" fill="#7C9693">calculator / get_weather</text>
+    </g>
+    <g transform="translate(264,314)">
+      <rect x="0" y="0" width="246" height="76" rx="12" fill="#EFF4F3" stroke="#2E5A5A" stroke-width="1.2"/>
+      <text x="16" y="30" font-family="PingFang SC, sans-serif" font-size="14" fill="#2E5A5A" font-weight="600">风险审查</text>
+      <text x="230" y="30" text-anchor="end" font-family="monospace" font-size="11" fill="#6D8C8A">critic</text>
+      <text x="16" y="56" font-family="monospace" font-size="11" fill="#7C9693">search_knowledge</text>
+    </g>
+
+    <text x="28" y="32" font-family="PingFang SC, sans-serif" font-size="14" fill="#8A6A22" letter-spacing="2">拆开 · 并行 · 回填汇总</text>
+    <text x="28" y="416" font-family="PingFang SC, sans-serif" font-size="12" fill="#999">各自独立上下文 · 无递归 · 轮数 / 并发 / 超时 / 长度全有上限</text>
+  </g>
+
+  <g transform="translate(90,640)">
+    <text x="0" y="0" font-family="PingFang SC, sans-serif" font-size="14" fill="#A0A0A0">望察万象，叙明所知 · 配套代码 ep07-multi-agent</text>
+  </g>
+</svg>

@@ -52,6 +52,10 @@ export interface RunAgentOptions extends StreamOptions {
   maxRounds?: number;
   /** 第 6 期：覆盖工具执行方式。不传则完全等同第 3 期的内置执行 */
   executeTool?: AgentToolExecutor;
+  /** 第 7 期：同一轮里最多并行执行几个工具，默认 4；设 1 即串行 */
+  maxParallelTools?: number;
+  /** 第 7 期：事件旁路回调，用于把子 Agent 的进度冒泡给外层流 */
+  onEvent?: (event: StreamEvent) => void;
 }
 
 /**
@@ -69,7 +73,15 @@ export async function* runAgent(
     signal,
     enableThinking,
     executeTool: execTool = executeTool,
+    maxParallelTools = 4,
+    onEvent,
   } = options;
+
+  /** 每个事件先给旁路回调，再交给调用方；顺序完全一致 */
+  const emit = (event: StreamEvent): StreamEvent => {
+    onEvent?.(event);
+    return event;
+  };
 
   // working 是本轮的会话副本：不修改调用方传进来的数组
   const working: ChatMessage[] = [...messages];
@@ -89,15 +101,15 @@ export async function* runAgent(
       switch (event.type) {
         case "delta":
           text += event.text;
-          yield event;
+          yield emit(event);
           break;
         case "reasoning":
         case "tool_call":
           if (event.type === "tool_call") calls.push(event.call);
-          yield event;
+          yield emit(event);
           break;
         case "error":
-          yield event;
+          yield emit(event);
           return;
         case "done":
           // 最后一轮才把 done 交给前端；中间轮次只是"模型这一轮说完了"
@@ -107,17 +119,17 @@ export async function* runAgent(
 
     // ---- 2) 没有工具调用 = 任务完成 ----
     if (calls.length === 0) {
-      yield { type: "done" };
+      yield emit({ type: "done" });
       return;
     }
 
     // ---- 3) 达到上限：把已执行的调用截断，避免无限循环 ----
     if (round === maxRounds) {
-      yield {
+      yield emit({
         type: "error",
         message: `已连续调用 ${maxRounds} 轮工具仍未完成任务，为防止无限循环已停止。`,
-      };
-      yield { type: "done" };
+      });
+      yield emit({ type: "done" });
       return;
     }
 
@@ -128,12 +140,28 @@ export async function* runAgent(
       ...(calls.length ? { toolCalls: calls } : {}),
     });
 
-    // ---- 5) 逐个执行工具，结果以 tool 消息回填 ----
-    for (const call of calls) {
+    // ---- 5) 执行工具，结果以 tool 消息回填 ----
+    // 第 7 期：同一轮多个调用按 maxParallelTools 分批并行；
+    // 并发执行、按原顺序 yield，前端 tool_result 仍严格对齐 callId。
+    const results = new Array<ToolResult>(calls.length);
+    const batchSize = Math.max(1, maxParallelTools);
+    for (let i = 0; i < calls.length; i += batchSize) {
       if (signal?.aborted) return;
-      await new Promise((resolve) => setTimeout(resolve, 120)); // 让前端看得到调用过程
-      const result = await execTool(call);
-      yield { type: "tool_result", result };
+      const batch = calls.slice(i, i + batchSize);
+      const batchResults = await Promise.all(
+        batch.map(async (call) => {
+          await new Promise((resolve) => setTimeout(resolve, 120)); // 让前端看得到调用过程
+          return execTool(call);
+        })
+      );
+      batchResults.forEach((result, offset) => {
+        results[i + offset] = result;
+      });
+    }
+
+    for (const result of results) {
+      if (signal?.aborted) return;
+      yield emit({ type: "tool_result", result });
       working.push({
         role: "tool",
         content: result.content,

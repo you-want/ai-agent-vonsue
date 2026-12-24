@@ -6,6 +6,7 @@ import { formatImageSize, type ChatMessageView } from "@vonsue/shared";
 import { speak } from "../../lib/speech";
 import { SpeakerIcon } from "./icons";
 import { ToolCallCard } from "./ToolCallCard";
+import { SubAgentCard } from "./SubAgentCard";
 
 /** 单条消息气泡。user 右对齐灰色气泡，assistant 左对齐带头像 + 思考过程 */
 export function ChatMessage({
@@ -63,6 +64,9 @@ export function ChatMessage({
           </div>
         )}
 
+        {message.subAgents?.map((task) => (
+          <SubAgentCard key={task.id} task={task} />
+        ))}
         {message.toolCalls?.map((call) => (
           <ToolCallCard key={call.id} call={call} />
         ))}

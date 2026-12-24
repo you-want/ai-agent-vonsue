@@ -16,6 +16,7 @@ import {
 } from "../../lib/speech";
 import {
   BrainIcon,
+  BranchIcon,
   ChatIcon,
   ChevronDownIcon,
   CloseIcon,
@@ -50,6 +51,8 @@ export function ChatInput({
   onToggleMemory,
   enableVision,
   onToggleVision,
+  enableDelegation,
+  onToggleDelegation,
   attachments,
   onAttachmentsChange,
   knowledgeOpen,
@@ -70,6 +73,8 @@ export function ChatInput({
   onToggleMemory: () => void;
   enableVision: boolean;
   onToggleVision: () => void;
+  enableDelegation: boolean;
+  onToggleDelegation: () => void;
   attachments: ImageAttachment[];
   onAttachmentsChange: (files: ImageAttachment[]) => void;
   knowledgeOpen: boolean;
@@ -325,6 +330,14 @@ export function ChatInput({
               active={enableTools}
               onClick={onToggleTools}
               title="第 3 期：关闭后望叙只能凭已有知识回答"
+            />
+            <ToggleChip
+              icon={<BranchIcon />}
+              label={`协作${enableDelegation ? "开" : "关"}`}
+              active={enableDelegation}
+              disabled={!enableTools}
+              onClick={onToggleDelegation}
+              title="第 7 期：主 Agent 拆任务给子 Agent 并行处理（需先打开工具）"
             />
           </div>
 
